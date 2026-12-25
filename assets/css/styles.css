@@ -701,6 +701,10 @@ h2 span {
   margin-bottom: 42px;
 }
 
+.section-heading:not(:has(.section-intro)):not(.demo-heading) {
+  grid-template-columns: 1fr;
+}
+
 .section-heading h2,
 .profile-intro h2 {
   margin: 16px 0 0;
@@ -1433,7 +1437,7 @@ h2 span {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1.15fr);
   gap: 40px;
-  align-items: stretch;
+  align-items: center;
 }
 
 .profile-cards {
@@ -1478,14 +1482,14 @@ h2 span {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: space-between;
-  gap: 14px;
+  justify-content: center;
+  gap: 12px;
   margin: 0;
 }
 
 .profile-photo-frame {
-  width: 292px;
-  height: 292px;
+  width: 146px;
+  height: 146px;
   padding: 6px;
   border-radius: 50%;
   border: 1px solid rgba(198, 242, 119, 0.38);
@@ -1524,7 +1528,7 @@ h2 span {
 .profile-intro {
   display: flex;
   flex-direction: column;
-  justify-content: flex-start;
+  justify-content: center;
   gap: 18px;
   min-width: 0;
 }
@@ -1554,7 +1558,7 @@ h2 span {
   display: flex;
   flex-wrap: wrap;
   gap: 14px;
-  margin-top: auto;
+  margin-top: 6px;
 }
 
 .profile-link-btn {
@@ -1602,8 +1606,8 @@ h2 span {
   }
 
   .profile-photo-frame {
-    width: 192px;
-    height: 192px;
+    width: 146px;
+    height: 146px;
   }
 
   .profile-cards {
