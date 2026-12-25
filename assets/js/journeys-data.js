@@ -1,4 +1,4 @@
-/* Generated automated end-to-end flows (webhook / API / rules — no fake chat choices) */
+/* Production-style simulated telemetry and natural WhatsApp flows */
 window.JOURNEYS = {
   "sectors": [
     {
@@ -6,21 +6,33 @@ window.JOURNEYS = {
       "index": "01",
       "label": "Clínicas",
       "title": "Cuidado começa com informação clara.",
-      "subtitle": "Agenda, exames, convênios e encaminhamento sem a IA assumir decisões clínicas."
+      "subtitle": "Agenda, exames, convênios e encaminhamento sem a IA assumir decisões clínicas.",
+      "dataLayer": {
+        "title": "LIS / PEP API",
+        "stack": "PostgreSQL · FHIR"
+      }
     },
     {
       "id": "auto-parts",
       "index": "02",
       "label": "Autopeças",
       "title": "Menos dúvida antes de fechar o pedido.",
-      "subtitle": "Aplicação, disponibilidade, acompanhamento e tratativa com regras claras."
+      "subtitle": "Aplicação, disponibilidade, acompanhamento e tratativa com regras claras.",
+      "dataLayer": {
+        "title": "ERP Estoque API",
+        "stack": "Catalog Index"
+      }
     },
     {
       "id": "supermarket",
       "index": "03",
       "label": "Supermercados",
       "title": "Lista, preço e entrega sem surpresa.",
-      "subtitle": "Confirmação antes de salvar, substituir ou agendar um pedido."
+      "subtitle": "Preços vigentes, itens em falta e janelas de entrega com transparência.",
+      "dataLayer": {
+        "title": "PDV / Orders API",
+        "stack": "Redis Cache"
+      }
     }
   ],
   "scenarios": [
@@ -30,95 +42,105 @@ window.JOURNEYS = {
       "number": "01",
       "title": "Agendar uma consulta",
       "subtitle": "Preferências, disponibilidade e confirmação explícita.",
-      "intro": "A pessoa pede um horário; o atendimento consulta a agenda e só reserva depois da escolha.",
+      "intro": "A pessoa pede um horário; o sistema consulta a agenda e só reserva após a confirmação.",
       "brand": "Clínica Horizonte",
-      "externalSystem": "Agenda da Clínica",
+      "externalSystem": "Agenda · FHIR",
       "steps": [
         {
           "role": "customer",
           "text": "Oi! Quero marcar uma consulta com cardiologista na próxima semana.",
-          "nodeId": "channel",
-          "edge": "channel-orchestrator",
-          "reverse": false,
-          "badge": "mensagem recebida",
-          "backendLog": "POST /webhook/whatsapp · mensagem do cliente recebida"
+          "nodeId": "ingress",
+          "edge": "ingress-router",
+          "tool": "POST /webhooks/whatsapp",
+          "status": "200 OK",
+          "latencyMs": 18,
+          "shortLabel": "200·18ms",
+          "detail": "Payload recebido da Meta Cloud API e enfileirado para classificação."
         },
         {
           "role": "service",
-          "text": "Claro. Qual unidade você prefere e qual período funciona melhor? Vou consultar as opções disponíveis.",
-          "nodeId": "orchestrator",
-          "edge": "channel-orchestrator",
-          "reverse": true,
-          "badge": "resposta da IA",
-          "backendLog": "orquestrador IA · resposta enviada ao WhatsApp"
+          "text": "Claro! Qual unidade você prefere e qual período funciona melhor? Vou consultar as opções disponíveis.",
+          "nodeId": "router",
+          "edge": "router-egress",
+          "tool": "router.intent_classify",
+          "status": "masked_pii",
+          "latencyMs": 28,
+          "shortLabel": "masked_pii · 28ms",
+          "detail": "Intenção classificada com mascaramento de PII antes de responder."
         },
         {
           "role": "customer",
           "text": "Unidade Centro, de manhã. Já sou paciente da clínica.",
-          "nodeId": "channel",
-          "edge": "channel-orchestrator",
-          "reverse": false,
-          "badge": "mensagem recebida",
-          "backendLog": "POST /webhook/whatsapp · mensagem do cliente recebida"
+          "nodeId": "ingress",
+          "edge": "ingress-router",
+          "tool": "POST /webhooks/whatsapp",
+          "status": "200 OK",
+          "latencyMs": 15,
+          "shortLabel": "200·15ms",
+          "detail": "Payload recebido da Meta Cloud API e enfileirado para classificação."
         },
         {
           "role": "system",
-          "nodeId": "rules",
-          "edge": "orchestrator-rules",
-          "reverse": false,
-          "badge": "validando regras",
-          "backendLog": "Valida unidade Centro, especialidade cardiologia e janela desejada antes de consultar a agenda."
+          "nodeId": "policy",
+          "edge": "router-policy",
+          "tool": "policy.rbac_lgpd_check",
+          "status": "200 OK",
+          "latencyMs": 10,
+          "shortLabel": "OK·10ms",
+          "detail": "Escopo validado: unidade Centro, cardiologia, sem coleta de dados clínicos sensíveis."
         },
         {
           "role": "system",
-          "nodeId": "external",
-          "edge": "rules-external",
-          "reverse": false,
-          "badge": "consultando API",
-          "backendLog": "GET /api/agenda/slots?unidade=centro&especialidade=cardio&periodo=manha → 200 OK (2 horários)"
-        },
-        {
-          "role": "system",
-          "nodeId": "decision",
-          "edge": "external-decision",
-          "reverse": false,
-          "badge": "2 horários livres",
-          "backendLog": "Retorno automático da agenda: terça 9h e quinta 10h30 disponíveis. Aguardando escolha do cliente."
+          "nodeId": "data",
+          "edge": "policy-data",
+          "tool": "lis_pep.get_slots",
+          "status": "200 OK",
+          "latencyMs": 54,
+          "shortLabel": "200 OK · 54ms",
+          "detail": "SELECT slots unidade=centro especialidade=cardio periodo=manha → 2 horários livres."
         },
         {
           "role": "service",
-          "text": "Encontrei terça às 9h ou quinta às 10h30. Qual você prefere?",
-          "nodeId": "response",
-          "edge": "decision-response",
-          "reverse": false,
-          "badge": "resposta enviada",
-          "backendLog": "resposta automatizada enviada ao WhatsApp"
+          "text": "Encontrei terça às 9h ou quinta às 10h30 na Unidade Centro. Qual você prefere?",
+          "nodeId": "egress",
+          "edge": "data-egress",
+          "tool": "egress.whatsapp_send",
+          "status": "branch_taken",
+          "latencyMs": 32,
+          "shortLabel": "branch_taken · 32ms",
+          "detail": "Resposta montada a partir do retorno do domínio e enviada ao cliente."
         },
         {
           "role": "customer",
           "text": "Quinta às 10h30, por favor.",
-          "nodeId": "channel",
-          "edge": "channel-orchestrator",
-          "reverse": false,
-          "badge": "confirmação",
-          "backendLog": "POST /webhook/whatsapp · retorno do cliente recebido"
+          "nodeId": "ingress",
+          "edge": "ingress-router",
+          "tool": "POST /webhooks/whatsapp",
+          "status": "200 OK",
+          "latencyMs": 14,
+          "shortLabel": "200·14ms",
+          "detail": "Payload recebido da Meta Cloud API e enfileirado para classificação."
         },
         {
           "role": "system",
-          "nodeId": "external",
-          "edge": "rules-external",
-          "reverse": false,
-          "badge": "horário reservado",
-          "backendLog": "POST /api/agenda/reservas → 201 Created (quinta 10h30 · Unidade Centro)."
+          "nodeId": "data",
+          "edge": "policy-data",
+          "tool": "lis_pep.book_slot",
+          "status": "201 Created",
+          "latencyMs": 61,
+          "shortLabel": "201 Created · 61ms",
+          "detail": "POST /appointments → slot quinta 10h30 reservado com confirmação explícita."
         },
         {
           "role": "service",
-          "text": "Consulta fictícia confirmada para quinta, às 10h30, na Unidade Centro. Agendamento concluído após sua confirmação.",
-          "nodeId": "response",
-          "edge": "decision-response",
-          "reverse": false,
-          "badge": "resposta enviada",
-          "backendLog": "retorno final enviado ao cliente pelo WhatsApp"
+          "text": "Consulta confirmada para quinta, às 10h30, na Unidade Centro. Qualquer ajuste é só me avisar por aqui.",
+          "nodeId": "egress",
+          "edge": "data-egress",
+          "tool": "POST /v19/messages",
+          "status": "200 OK",
+          "latencyMs": 29,
+          "shortLabel": "200 OK · 29ms",
+          "detail": "Mensagem final entregue via Meta Cloud API."
         }
       ]
     },
@@ -128,121 +150,137 @@ window.JOURNEYS = {
       "number": "02",
       "title": "Verificar se um exame está pronto",
       "subtitle": "Validação cadastral e aviso por e-mail autorizado.",
-      "intro": "O exemplo começa com o exame ainda em processamento e acompanha a liberação posterior. O resultado nunca é exposto no WhatsApp.",
+      "intro": "Consulta status do laboratório sem expor laudos no chat e dispara aviso via webhook quando liberado.",
       "brand": "Clínica Horizonte",
-      "externalSystem": "Status Laboratório",
+      "externalSystem": "Laboratório · LIS",
       "steps": [
         {
           "role": "customer",
           "text": "Bom dia. Meu exame já ficou pronto?",
-          "nodeId": "channel",
-          "edge": "channel-orchestrator",
-          "reverse": false,
-          "badge": "mensagem recebida",
-          "backendLog": "POST /webhook/whatsapp · mensagem do cliente recebida"
+          "nodeId": "ingress",
+          "edge": "ingress-router",
+          "tool": "POST /webhooks/whatsapp",
+          "status": "200 OK",
+          "latencyMs": 16,
+          "shortLabel": "200·16ms",
+          "detail": "Payload recebido da Meta Cloud API e enfileirado para classificação."
         },
         {
           "role": "service",
-          "text": "Posso verificar. Para proteger seus dados, informe o protocolo do pedido; a validação do cadastro segue o processo seguro da clínica.",
-          "nodeId": "orchestrator",
-          "edge": "channel-orchestrator",
-          "reverse": true,
-          "badge": "resposta da IA",
-          "backendLog": "orquestrador IA · resposta enviada ao WhatsApp"
+          "text": "Posso verificar para você. Me informe o protocolo do pedido para eu validar com segurança.",
+          "nodeId": "router",
+          "edge": "router-egress",
+          "tool": "router.intent_classify",
+          "status": "masked_pii",
+          "latencyMs": 26,
+          "shortLabel": "masked_pii · 26ms",
+          "detail": "Intenção classificada com mascaramento de PII antes de responder."
         },
         {
           "role": "customer",
-          "text": "Tenho o protocolo fictício 583914. Pode conferir.",
-          "nodeId": "channel",
-          "edge": "channel-orchestrator",
-          "reverse": false,
-          "badge": "mensagem recebida",
-          "backendLog": "POST /webhook/whatsapp · mensagem do cliente recebida"
+          "text": "O protocolo é 583914. Pode conferir.",
+          "nodeId": "ingress",
+          "edge": "ingress-router",
+          "tool": "POST /webhooks/whatsapp",
+          "status": "200 OK",
+          "latencyMs": 14,
+          "shortLabel": "200·14ms",
+          "detail": "Payload recebido da Meta Cloud API e enfileirado para classificação."
         },
         {
           "role": "system",
-          "nodeId": "rules",
-          "edge": "orchestrator-rules",
-          "reverse": false,
-          "badge": "validando regras",
-          "backendLog": "Valida protocolo 583914 e exige confirmação do e-mail mascarado antes de registrar qualquer notificação."
+          "nodeId": "policy",
+          "edge": "router-policy",
+          "tool": "policy.rbac_lgpd_check",
+          "status": "200 OK",
+          "latencyMs": 12,
+          "shortLabel": "OK·12ms",
+          "detail": "Validação de protocolo e máscara de PII aplicadas antes da consulta ao LIS."
         },
         {
           "role": "system",
-          "nodeId": "external",
-          "edge": "rules-external",
-          "reverse": false,
-          "badge": "consultando API",
-          "backendLog": "GET /api/laboratorio/status/583914 → 200 OK { status: 'em_processamento' }"
-        },
-        {
-          "role": "system",
-          "nodeId": "decision",
-          "edge": "external-decision",
-          "reverse": false,
-          "badge": "em processamento",
-          "backendLog": "Status retornado pelo laboratório: em processamento. Previsão oficial: próxima semana. Nenhum laudo é acessado."
+          "nodeId": "data",
+          "edge": "policy-data",
+          "tool": "lis_pep.get_exam_status",
+          "status": "200 OK",
+          "latencyMs": 48,
+          "shortLabel": "200 OK · 48ms",
+          "detail": "GET /exams/583914 → status='processing', eta='next_week', email='a***@email.com'."
         },
         {
           "role": "service",
-          "text": "O exame ainda não está pronto. A previsão oficial registrada é para a próxima semana. No cadastro validado, o e-mail aparece como a***@exemplo.invalid. Esse endereço continua correto?",
-          "nodeId": "response",
-          "edge": "decision-response",
-          "reverse": false,
-          "badge": "resposta enviada",
-          "backendLog": "resposta automatizada enviada ao WhatsApp"
+          "text": "O exame ainda está em processamento, com previsão para a próxima semana. No seu cadastro o e-mail é a***@email.com — esse endereço está correto?",
+          "nodeId": "egress",
+          "edge": "data-egress",
+          "tool": "egress.whatsapp_send",
+          "status": "branch_taken",
+          "latencyMs": 35,
+          "shortLabel": "branch_taken · 35ms",
+          "detail": "Resposta montada a partir do retorno do domínio e enviada ao cliente."
         },
         {
           "role": "customer",
-          "text": "Sim, confirmo o e-mail mascarado que está no meu cadastro.",
-          "nodeId": "channel",
-          "edge": "channel-orchestrator",
-          "reverse": false,
-          "badge": "confirmação",
-          "backendLog": "POST /webhook/whatsapp · retorno do cliente recebido"
+          "text": "Sim, está correto.",
+          "nodeId": "ingress",
+          "edge": "ingress-router",
+          "tool": "POST /webhooks/whatsapp",
+          "status": "200 OK",
+          "latencyMs": 13,
+          "shortLabel": "200·13ms",
+          "detail": "Payload recebido da Meta Cloud API e enfileirado para classificação."
         },
         {
           "role": "service",
-          "text": "Obrigada. Quer que eu registre sua autorização para receber uma notificação por e-mail quando o exame for liberado?",
-          "nodeId": "response",
-          "edge": "decision-response",
-          "reverse": false,
-          "badge": "resposta enviada",
-          "backendLog": "resposta automatizada enviada ao WhatsApp"
+          "text": "Quer que eu te avise por e-mail assim que o resultado for liberado? O link abre direto no portal seguro.",
+          "nodeId": "egress",
+          "edge": "data-egress",
+          "tool": "egress.whatsapp_send",
+          "status": "branch_taken",
+          "latencyMs": 28,
+          "shortLabel": "branch_taken · 28ms",
+          "detail": "Resposta montada a partir do retorno do domínio e enviada ao cliente."
         },
         {
           "role": "customer",
-          "text": "Sim, autorizo o aviso quando estiver pronto.",
-          "nodeId": "channel",
-          "edge": "channel-orchestrator",
-          "reverse": false,
-          "badge": "confirmação",
-          "backendLog": "POST /webhook/whatsapp · retorno do cliente recebido"
+          "text": "Sim, pode avisar quando estiver pronto.",
+          "nodeId": "ingress",
+          "edge": "ingress-router",
+          "tool": "POST /webhooks/whatsapp",
+          "status": "200 OK",
+          "latencyMs": 14,
+          "shortLabel": "200·14ms",
+          "detail": "Payload recebido da Meta Cloud API e enfileirado para classificação."
         },
         {
           "role": "system",
-          "nodeId": "rules",
-          "edge": "orchestrator-rules",
-          "reverse": false,
-          "badge": "aviso autorizado",
-          "backendLog": "Consentimento registrado (opt-in de notificação) para e-mail mascarado. Nenhuma mensagem disparada antes da liberação."
+          "nodeId": "policy",
+          "edge": "router-policy",
+          "tool": "policy.record_optin",
+          "status": "masked_pii",
+          "latencyMs": 11,
+          "shortLabel": "OK·11ms",
+          "detail": "Consentimento opt-in registrado para a***@email.com; nenhum laudo trafega no chat."
         },
         {
           "role": "system",
-          "nodeId": "external",
-          "edge": "rules-external",
-          "reverse": false,
-          "badge": "webhook: liberado",
-          "backendLog": "POST /webhook/laboratorio { protocolo: '583914', status: 'liberado' } → dispara apenas link seguro ao e-mail confirmado."
+          "nodeId": "data",
+          "edge": "policy-data",
+          "tool": "lis_pep.webhook_released",
+          "status": "200 OK",
+          "latencyMs": 42,
+          "shortLabel": "200 OK · 42ms",
+          "detail": "POST /webhooks/lis { protocol:'583914', status:'released' } → e-mail seguro disparado."
         },
         {
           "role": "service",
-          "text": "O exame foi liberado e o aviso fictício foi enviado ao e-mail cadastrado confirmado. O laudo pode ser consultado apenas no ambiente seguro indicado pela clínica.",
-          "nodeId": "response",
-          "edge": "decision-response",
-          "reverse": false,
-          "badge": "aviso enviado",
-          "backendLog": "retorno final enviado ao cliente pelo WhatsApp"
+          "text": "Seu exame acabou de ser liberado! Enviei um link seguro para a***@email.com acessar o laudo no portal.",
+          "nodeId": "egress",
+          "edge": "data-egress",
+          "tool": "POST /v19/messages",
+          "status": "200 OK",
+          "latencyMs": 30,
+          "shortLabel": "200 OK · 30ms",
+          "detail": "Mensagem final entregue via Meta Cloud API."
         }
       ]
     },
@@ -252,95 +290,105 @@ window.JOURNEYS = {
       "number": "03",
       "title": "Consultar atendimento por convênio",
       "subtitle": "Rede, plano e procedimento com ressalva de autorização.",
-      "intro": "A consulta esclarece a informação disponível, sem tratar uma checagem inicial como garantia de cobertura.",
+      "intro": "Consulta relação credenciada e encaminha elegibilidade pendente para a recepção.",
       "brand": "Clínica Horizonte",
-      "externalSystem": "Base de Convênios",
+      "externalSystem": "Convênios · PEP",
       "steps": [
         {
           "role": "customer",
-          "text": "Vocês atendem o Convênio Exemplo no plano Ambulatorial?",
-          "nodeId": "channel",
-          "edge": "channel-orchestrator",
-          "reverse": false,
-          "badge": "mensagem recebida",
-          "backendLog": "POST /webhook/whatsapp · mensagem do cliente recebida"
+          "text": "Vocês atendem o plano Ambulatorial da Saúde Plus?",
+          "nodeId": "ingress",
+          "edge": "ingress-router",
+          "tool": "POST /webhooks/whatsapp",
+          "status": "200 OK",
+          "latencyMs": 19,
+          "shortLabel": "200·19ms",
+          "detail": "Payload recebido da Meta Cloud API e enfileirado para classificação."
         },
         {
           "role": "service",
-          "text": "Posso consultar a informação disponível. Qual especialidade ou procedimento e qual unidade você procura?",
-          "nodeId": "orchestrator",
-          "edge": "channel-orchestrator",
-          "reverse": true,
-          "badge": "resposta da IA",
-          "backendLog": "orquestrador IA · resposta enviada ao WhatsApp"
+          "text": "Posso verificar na rede credenciada. Qual especialidade e unidade você procura?",
+          "nodeId": "router",
+          "edge": "router-egress",
+          "tool": "router.intent_classify",
+          "status": "masked_pii",
+          "latencyMs": 27,
+          "shortLabel": "masked_pii · 27ms",
+          "detail": "Intenção classificada com mascaramento de PII antes de responder."
         },
         {
           "role": "customer",
           "text": "Consulta de dermatologia na Unidade Centro.",
-          "nodeId": "channel",
-          "edge": "channel-orchestrator",
-          "reverse": false,
-          "badge": "mensagem recebida",
-          "backendLog": "POST /webhook/whatsapp · mensagem do cliente recebida"
+          "nodeId": "ingress",
+          "edge": "ingress-router",
+          "tool": "POST /webhooks/whatsapp",
+          "status": "200 OK",
+          "latencyMs": 16,
+          "shortLabel": "200·16ms",
+          "detail": "Payload recebido da Meta Cloud API e enfileirado para classificação."
         },
         {
           "role": "system",
-          "nodeId": "rules",
-          "edge": "orchestrator-rules",
-          "reverse": false,
-          "badge": "validando regras",
-          "backendLog": "Confere operadora, plano Ambulatorial, especialidade e unidade sem tratar listagem como garantia de cobertura."
+          "nodeId": "policy",
+          "edge": "router-policy",
+          "tool": "policy.rbac_lgpd_check",
+          "status": "200 OK",
+          "latencyMs": 10,
+          "shortLabel": "OK·10ms",
+          "detail": "Política: listagem não garante cobertura; exige validação humana de elegibilidade."
         },
         {
           "role": "system",
-          "nodeId": "external",
-          "edge": "rules-external",
-          "reverse": false,
-          "badge": "consultando API",
-          "backendLog": "GET /api/convenios/elegibilidade?plano=ambulatorial&esp=dermato&unidade=centro → 200 OK (requer validação)"
-        },
-        {
-          "role": "system",
-          "nodeId": "decision",
-          "edge": "external-decision",
-          "reverse": false,
-          "badge": "requer validação",
-          "backendLog": "Plano listado na relação da unidade, mas elegibilidade/autorização pendente na operadora. Encaminha à recepção."
+          "nodeId": "data",
+          "edge": "policy-data",
+          "tool": "lis_pep.check_plan",
+          "status": "200 OK",
+          "latencyMs": 52,
+          "shortLabel": "200 OK · 52ms",
+          "detail": "GET /insurance/network?plan=ambulatorial&specialty=dermato → listed=true, auth_required=true."
         },
         {
           "role": "service",
-          "text": "A relação atual indica esse plano para dermatologia nesta unidade, mas não confirma elegibilidade nem eventual autorização.",
-          "nodeId": "response",
-          "edge": "decision-response",
-          "reverse": false,
-          "badge": "resposta enviada",
-          "backendLog": "resposta automatizada enviada ao WhatsApp"
+          "text": "Esse plano consta para dermatologia na Unidade Centro, mas a elegibilidade precisa ser validada na operadora antes do agendamento. Quer que eu abra essa verificação com a recepção?",
+          "nodeId": "egress",
+          "edge": "data-egress",
+          "tool": "egress.whatsapp_send",
+          "status": "branch_taken",
+          "latencyMs": 38,
+          "shortLabel": "branch_taken · 38ms",
+          "detail": "Resposta montada a partir do retorno do domínio e enviada ao cliente."
         },
         {
           "role": "customer",
-          "text": "Quero validar com a operadora antes de marcar.",
-          "nodeId": "channel",
-          "edge": "channel-orchestrator",
-          "reverse": false,
-          "badge": "confirmação",
-          "backendLog": "POST /webhook/whatsapp · retorno do cliente recebido"
+          "text": "Sim, prefiro confirmar antes de marcar.",
+          "nodeId": "ingress",
+          "edge": "ingress-router",
+          "tool": "POST /webhooks/whatsapp",
+          "status": "200 OK",
+          "latencyMs": 15,
+          "shortLabel": "200·15ms",
+          "detail": "Payload recebido da Meta Cloud API e enfileirado para classificação."
         },
         {
           "role": "system",
-          "nodeId": "human",
-          "edge": "decision-human",
-          "reverse": false,
-          "badge": "equipe acionada",
-          "backendLog": "POST /api/tickets/recepcao → protocolo 31027 aberto com contexto mínimo (sem dados sensíveis)."
+          "nodeId": "handoff",
+          "edge": "data-handoff",
+          "tool": "amqp.enqueue_human_desk",
+          "status": "202 Queued",
+          "latencyMs": 29,
+          "shortLabel": "202 Queued · 29ms",
+          "detail": "Ticket #31027 enfileirado para Recepção / Convênios com plano, unidade e especialidade."
         },
         {
           "role": "service",
-          "text": "Protocolo fictício 31027 registrado. A recepção confirmará a elegibilidade com a operadora antes do agendamento; nenhuma consulta está marcada nem a cobertura garantida.",
-          "nodeId": "human",
-          "edge": "decision-human",
-          "reverse": false,
-          "badge": "transbordo humano",
-          "backendLog": "transbordo concluído · atendimento encaminhado à equipe"
+          "text": "Pronto! Abri o protocolo #31027 com a recepção. Assim que validarem com a operadora, retornam por aqui antes de reservar qualquer horário.",
+          "nodeId": "egress",
+          "edge": "handoff-egress",
+          "tool": "POST /v19/messages",
+          "status": "branch_taken",
+          "latencyMs": 26,
+          "shortLabel": "branch_taken · 26ms",
+          "detail": "Mensagem final entregue via Meta Cloud API."
         }
       ]
     },
@@ -350,95 +398,105 @@ window.JOURNEYS = {
       "number": "04",
       "title": "Encontrar a especialidade certa",
       "subtitle": "Catálogo administrativo, sem diagnóstico automatizado.",
-      "intro": "A automação pode localizar especialidades cadastradas; não avalia sintomas nem substitui orientação de saúde.",
+      "intro": "Cruza tema administrativo com o catálogo cadastrado, mantendo sintomas fora da IA.",
       "brand": "Clínica Horizonte",
-      "externalSystem": "Catálogo de Especialidades",
+      "externalSystem": "Catálogo · PEP",
       "steps": [
         {
           "role": "customer",
           "text": "Quero marcar uma consulta para cuidar da pele, mas não sei qual especialidade escolher.",
-          "nodeId": "channel",
-          "edge": "channel-orchestrator",
-          "reverse": false,
-          "badge": "mensagem recebida",
-          "backendLog": "POST /webhook/whatsapp · mensagem do cliente recebida"
+          "nodeId": "ingress",
+          "edge": "ingress-router",
+          "tool": "POST /webhooks/whatsapp",
+          "status": "200 OK",
+          "latencyMs": 20,
+          "shortLabel": "200·20ms",
+          "detail": "Payload recebido da Meta Cloud API e enfileirado para classificação."
         },
         {
           "role": "service",
-          "text": "Posso mostrar as áreas disponíveis, mas não avaliar sintomas. Você prefere alguma unidade ou período?",
-          "nodeId": "orchestrator",
-          "edge": "channel-orchestrator",
-          "reverse": true,
-          "badge": "resposta da IA",
-          "backendLog": "orquestrador IA · resposta enviada ao WhatsApp"
+          "text": "Consigo listar as áreas disponíveis sem avaliar sintomas. Qual unidade e período você prefere?",
+          "nodeId": "router",
+          "edge": "router-egress",
+          "tool": "router.intent_classify",
+          "status": "masked_pii",
+          "latencyMs": 30,
+          "shortLabel": "masked_pii · 30ms",
+          "detail": "Intenção classificada com mascaramento de PII antes de responder."
         },
         {
           "role": "customer",
           "text": "Unidade Centro, qualquer horário à tarde.",
-          "nodeId": "channel",
-          "edge": "channel-orchestrator",
-          "reverse": false,
-          "badge": "mensagem recebida",
-          "backendLog": "POST /webhook/whatsapp · mensagem do cliente recebida"
+          "nodeId": "ingress",
+          "edge": "ingress-router",
+          "tool": "POST /webhooks/whatsapp",
+          "status": "200 OK",
+          "latencyMs": 15,
+          "shortLabel": "200·15ms",
+          "detail": "Payload recebido da Meta Cloud API e enfileirado para classificação."
         },
         {
           "role": "system",
-          "nodeId": "rules",
-          "edge": "orchestrator-rules",
-          "reverse": false,
-          "badge": "validando regras",
-          "backendLog": "Bloqueia inferência clínica/diagnóstico; consulta apenas o catálogo administrativo cadastrado pela clínica."
+          "nodeId": "policy",
+          "edge": "router-policy",
+          "tool": "policy.rbac_lgpd_check",
+          "status": "200 OK",
+          "latencyMs": 9,
+          "shortLabel": "OK·9ms",
+          "detail": "Guardrail clínico ativo: bloqueada inferência diagnóstica; consulta restrita ao catálogo."
         },
         {
           "role": "system",
-          "nodeId": "external",
-          "edge": "rules-external",
-          "reverse": false,
-          "badge": "consultando API",
-          "backendLog": "GET /api/catalogo/especialidades?tema=pele&periodo=tarde → 200 OK (Dermatologia · 2 horários)"
-        },
-        {
-          "role": "system",
-          "nodeId": "decision",
-          "edge": "external-decision",
-          "reverse": false,
-          "badge": "Dermatologia · 2h",
-          "backendLog": "Retorno administrativo: Dermatologia (quarta 14h ou sexta 16h). Sem sugestão clínica automatizada."
+          "nodeId": "data",
+          "edge": "policy-data",
+          "tool": "lis_pep.list_specialties",
+          "status": "200 OK",
+          "latencyMs": 44,
+          "shortLabel": "200 OK · 44ms",
+          "detail": "GET /catalog/specialties?tag=pele&unit=centro → Dermatologia (qua 14h, sex 16h)."
         },
         {
           "role": "service",
-          "text": "A clínica cadastra Dermatologia para consultas relacionadas à pele. Há horário na quarta às 14h ou na sexta às 16h.",
-          "nodeId": "response",
-          "edge": "decision-response",
-          "reverse": false,
-          "badge": "resposta enviada",
-          "backendLog": "resposta automatizada enviada ao WhatsApp"
+          "text": "Para consultas relacionadas à pele, temos Dermatologia. Há horário na quarta às 14h ou na sexta às 16h.",
+          "nodeId": "egress",
+          "edge": "data-egress",
+          "tool": "egress.whatsapp_send",
+          "status": "branch_taken",
+          "latencyMs": 31,
+          "shortLabel": "branch_taken · 31ms",
+          "detail": "Resposta montada a partir do retorno do domínio e enviada ao cliente."
         },
         {
           "role": "customer",
           "text": "Quarta às 14h. Pode confirmar para mim?",
-          "nodeId": "channel",
-          "edge": "channel-orchestrator",
-          "reverse": false,
-          "badge": "confirmação",
-          "backendLog": "POST /webhook/whatsapp · retorno do cliente recebido"
+          "nodeId": "ingress",
+          "edge": "ingress-router",
+          "tool": "POST /webhooks/whatsapp",
+          "status": "200 OK",
+          "latencyMs": 14,
+          "shortLabel": "200·14ms",
+          "detail": "Payload recebido da Meta Cloud API e enfileirado para classificação."
         },
         {
           "role": "system",
-          "nodeId": "external",
-          "edge": "rules-external",
-          "reverse": false,
-          "badge": "horário reservado",
-          "backendLog": "POST /api/agenda/reservas → 201 Created (Dermatologia · quarta 14h · Unidade Centro)."
+          "nodeId": "data",
+          "edge": "policy-data",
+          "tool": "lis_pep.book_slot",
+          "status": "201 Created",
+          "latencyMs": 58,
+          "shortLabel": "201 Created · 58ms",
+          "detail": "POST /appointments → Dermatologia reservada (qua 14h · Unidade Centro)."
         },
         {
           "role": "service",
-          "text": "Consulta confirmada para quarta às 14h na Unidade Centro. Dúvidas clínicas podem ser tratadas diretamente com a equipe de saúde.",
-          "nodeId": "response",
-          "edge": "decision-response",
-          "reverse": false,
-          "badge": "resposta enviada",
-          "backendLog": "retorno final enviado ao cliente pelo WhatsApp"
+          "text": "Consulta confirmada para quarta às 14h na Unidade Centro. Dúvidas clínicas ficam diretamente com a equipe de saúde.",
+          "nodeId": "egress",
+          "edge": "data-egress",
+          "tool": "POST /v19/messages",
+          "status": "200 OK",
+          "latencyMs": 28,
+          "shortLabel": "200 OK · 28ms",
+          "detail": "Mensagem final entregue via Meta Cloud API."
         }
       ]
     },
@@ -448,95 +506,105 @@ window.JOURNEYS = {
       "number": "05",
       "title": "Confirmar compatibilidade da peça",
       "subtitle": "Dados do veículo, catálogo e validação quando necessário.",
-      "intro": "A compatibilidade exige dados corretos; se o catálogo não for conclusivo, o atendimento não arrisca uma confirmação.",
+      "intro": "Verifica aplicação no catálogo técnico e aciona validação em itens de segurança.",
       "brand": "Autopeças Rota",
-      "externalSystem": "Catálogo de Peças",
+      "externalSystem": "Catalog Index",
       "steps": [
         {
           "role": "customer",
-          "text": "Preciso de uma pastilha de freio dianteira para o fictício Horizonte 1.0 flex, ano 2020.",
-          "nodeId": "channel",
-          "edge": "channel-orchestrator",
-          "reverse": false,
-          "badge": "mensagem recebida",
-          "backendLog": "POST /webhook/whatsapp · mensagem do cliente recebida"
+          "text": "Preciso de uma pastilha de freio dianteira para um Horizonte 1.0 flex, ano 2020.",
+          "nodeId": "ingress",
+          "edge": "ingress-router",
+          "tool": "POST /webhooks/whatsapp",
+          "status": "200 OK",
+          "latencyMs": 17,
+          "shortLabel": "200·17ms",
+          "detail": "Payload recebido da Meta Cloud API e enfileirado para classificação."
         },
         {
           "role": "service",
-          "text": "Para localizar a aplicação correta, preciso saber a versão e se é eixo dianteiro ou traseiro. Se tiver o código da peça, ajuda na conferência.",
-          "nodeId": "orchestrator",
-          "edge": "channel-orchestrator",
-          "reverse": true,
-          "badge": "resposta da IA",
-          "backendLog": "orquestrador IA · resposta enviada ao WhatsApp"
+          "text": "Para conferir a aplicação certa, me confirma a versão e o eixo. Se tiver o código da peça, ajuda bastante.",
+          "nodeId": "router",
+          "edge": "router-egress",
+          "tool": "router.intent_classify",
+          "status": "masked_pii",
+          "latencyMs": 26,
+          "shortLabel": "masked_pii · 26ms",
+          "detail": "Intenção classificada com mascaramento de PII antes de responder."
         },
         {
           "role": "customer",
-          "text": "Versão 1.0 flex, eixo dianteiro. Ainda não tenho o código.",
-          "nodeId": "channel",
-          "edge": "channel-orchestrator",
-          "reverse": false,
-          "badge": "mensagem recebida",
-          "backendLog": "POST /webhook/whatsapp · mensagem do cliente recebida"
+          "text": "Versão 1.0 flex, eixo dianteiro. Não tenho o código agora.",
+          "nodeId": "ingress",
+          "edge": "ingress-router",
+          "tool": "POST /webhooks/whatsapp",
+          "status": "200 OK",
+          "latencyMs": 16,
+          "shortLabel": "200·16ms",
+          "detail": "Payload recebido da Meta Cloud API e enfileirado para classificação."
         },
         {
           "role": "system",
-          "nodeId": "rules",
-          "edge": "orchestrator-rules",
-          "reverse": false,
-          "badge": "validando regras",
-          "backendLog": "Por ser item de segurança (freio), exige confirmação de versão/eixo e validação técnica antes de cotar."
+          "nodeId": "policy",
+          "edge": "router-policy",
+          "tool": "policy.rbac_lgpd_check",
+          "status": "200 OK",
+          "latencyMs": 11,
+          "shortLabel": "OK·11ms",
+          "detail": "Item de segurança (freio): exigir confirmação técnica antes da cotação."
         },
         {
           "role": "system",
-          "nodeId": "external",
-          "edge": "rules-external",
-          "reverse": false,
-          "badge": "consultando API",
-          "backendLog": "GET /api/catalogo/aplicacao?veiculo=horizonte-2020-1.0&eixo=dianteiro → 200 OK (ref. BP-20)"
-        },
-        {
-          "role": "system",
-          "nodeId": "decision",
-          "edge": "external-decision",
-          "reverse": false,
-          "badge": "ref. BP-20 · validar",
-          "backendLog": "Aplicação única encontrada (BP-20). Como é componente de segurança, aciona validação técnica."
+          "nodeId": "data",
+          "edge": "policy-data",
+          "tool": "catalog_idx.match_fitment",
+          "status": "200 OK",
+          "latencyMs": 46,
+          "shortLabel": "200 OK · 46ms",
+          "detail": "POST /catalog/fitment → ref='BP-20', unique_match=true, requires_review=true."
         },
         {
           "role": "service",
-          "text": "O catálogo aponta a referência fictícia BP-20 para o eixo dianteiro dessa configuração. Como é um componente de segurança, vou pedir uma validação técnica antes de cotar.",
-          "nodeId": "response",
-          "edge": "decision-response",
-          "reverse": false,
-          "badge": "resposta enviada",
-          "backendLog": "resposta automatizada enviada ao WhatsApp"
+          "text": "Encontrei a referência BP-20 para o eixo dianteiro dessa versão. Como é item de segurança, posso pedir uma validação técnica rápida antes de passar o preço?",
+          "nodeId": "egress",
+          "edge": "data-egress",
+          "tool": "egress.whatsapp_send",
+          "status": "branch_taken",
+          "latencyMs": 33,
+          "shortLabel": "branch_taken · 33ms",
+          "detail": "Resposta montada a partir do retorno do domínio e enviada ao cliente."
         },
         {
           "role": "customer",
-          "text": "Sim. Quero ter certeza antes de comprar.",
-          "nodeId": "channel",
-          "edge": "channel-orchestrator",
-          "reverse": false,
-          "badge": "confirmação",
-          "backendLog": "POST /webhook/whatsapp · retorno do cliente recebido"
+          "text": "Sim, quero ter certeza antes de comprar.",
+          "nodeId": "ingress",
+          "edge": "ingress-router",
+          "tool": "POST /webhooks/whatsapp",
+          "status": "200 OK",
+          "latencyMs": 14,
+          "shortLabel": "200·14ms",
+          "detail": "Payload recebido da Meta Cloud API e enfileirado para classificação."
         },
         {
           "role": "system",
-          "nodeId": "external",
-          "edge": "rules-external",
-          "reverse": false,
-          "badge": "validado técnico",
-          "backendLog": "GET /api/catalogo/validacao-tecnica/BP-20 → confirmado pelo especialista para eixo dianteiro."
+          "nodeId": "data",
+          "edge": "policy-data",
+          "tool": "catalog_idx.verify_safety",
+          "status": "200 OK",
+          "latencyMs": 64,
+          "shortLabel": "200 OK · 64ms",
+          "detail": "GET /catalog/verify/BP-20?axis=front → verified=true (validação técnica aprovada)."
         },
         {
           "role": "service",
-          "text": "Aplicação validada para o veículo informado: BP-20 no eixo dianteiro. A próxima etapa é consultar estoque e preço na loja Centro.",
-          "nodeId": "response",
-          "edge": "decision-response",
-          "reverse": false,
-          "badge": "resposta enviada",
-          "backendLog": "retorno final enviado ao cliente pelo WhatsApp"
+          "text": "Aplicação confirmada: referência BP-20 para o eixo dianteiro. Se quiser, já consulto estoque e valor na loja Centro.",
+          "nodeId": "egress",
+          "edge": "data-egress",
+          "tool": "POST /v19/messages",
+          "status": "200 OK",
+          "latencyMs": 30,
+          "shortLabel": "200 OK · 30ms",
+          "detail": "Mensagem final entregue via Meta Cloud API."
         }
       ]
     },
@@ -545,96 +613,106 @@ window.JOURNEYS = {
       "sector": "auto-parts",
       "number": "06",
       "title": "Consultar estoque e preço",
-      "subtitle": "Produto e unidade definidos, cotação com validade.",
-      "intro": "Disponibilidade e preço só podem ser informados com uma consulta atual à unidade escolhida.",
+      "subtitle": "Disponibilidade por loja, preço vigente e reserva opcional.",
+      "intro": "Consulta SKU em tempo real no ERP e só reserva após confirmação do cliente.",
       "brand": "Autopeças Rota",
-      "externalSystem": "Estoque e Preços",
+      "externalSystem": "ERP Estoque",
       "steps": [
         {
           "role": "customer",
-          "text": "Quanto custa o filtro de óleo modelo FX-20 na loja Centro? Tem disponível hoje?",
-          "nodeId": "channel",
-          "edge": "channel-orchestrator",
-          "reverse": false,
-          "badge": "mensagem recebida",
-          "backendLog": "POST /webhook/whatsapp · mensagem do cliente recebida"
+          "text": "Quanto custa o filtro de óleo FX-20 na loja Centro? Tem hoje?",
+          "nodeId": "ingress",
+          "edge": "ingress-router",
+          "tool": "POST /webhooks/whatsapp",
+          "status": "200 OK",
+          "latencyMs": 15,
+          "shortLabel": "200·15ms",
+          "detail": "Payload recebido da Meta Cloud API e enfileirado para classificação."
         },
         {
           "role": "service",
-          "text": "Vou verificar o cadastro do produto, o preço vigente e o estoque dessa unidade. A consulta ainda não reserva a peça.",
-          "nodeId": "orchestrator",
-          "edge": "channel-orchestrator",
-          "reverse": true,
-          "badge": "resposta da IA",
-          "backendLog": "orquestrador IA · resposta enviada ao WhatsApp"
+          "text": "Vou checar preço e estoque da loja Centro agora — sem reservar ainda.",
+          "nodeId": "router",
+          "edge": "router-egress",
+          "tool": "router.intent_classify",
+          "status": "masked_pii",
+          "latencyMs": 24,
+          "shortLabel": "masked_pii · 24ms",
+          "detail": "Intenção classificada com mascaramento de PII antes de responder."
         },
         {
           "role": "customer",
           "text": "Pode conferir só nessa loja, por favor.",
-          "nodeId": "channel",
-          "edge": "channel-orchestrator",
-          "reverse": false,
-          "badge": "mensagem recebida",
-          "backendLog": "POST /webhook/whatsapp · mensagem do cliente recebida"
+          "nodeId": "ingress",
+          "edge": "ingress-router",
+          "tool": "POST /webhooks/whatsapp",
+          "status": "200 OK",
+          "latencyMs": 13,
+          "shortLabel": "200·13ms",
+          "detail": "Payload recebido da Meta Cloud API e enfileirado para classificação."
         },
         {
           "role": "system",
-          "nodeId": "rules",
-          "edge": "orchestrator-rules",
-          "reverse": false,
-          "badge": "validando regras",
-          "backendLog": "Consulta restrita à loja Centro, sem bloquear ou reservar estoque antes da confirmação explícita."
+          "nodeId": "policy",
+          "edge": "router-policy",
+          "tool": "policy.rbac_lgpd_check",
+          "status": "200 OK",
+          "latencyMs": 10,
+          "shortLabel": "OK·10ms",
+          "detail": "Escopo: leitura restrita à unidade Centro; escrita de reserva requer opt-in."
         },
         {
           "role": "system",
-          "nodeId": "external",
-          "edge": "rules-external",
-          "reverse": false,
-          "badge": "consultando API",
-          "backendLog": "GET /api/estoque/lojas/centro/sku/FX-20 → 200 OK { qtd: 3, preco: 42.90 }"
-        },
-        {
-          "role": "system",
-          "nodeId": "decision",
-          "edge": "external-decision",
-          "reverse": false,
-          "badge": "3 un. · R$ 42,90",
-          "backendLog": "Retorno em tempo real: 3 unidades disponíveis a R$ 42,90 (válido até o fim do dia)."
+          "nodeId": "data",
+          "edge": "policy-data",
+          "tool": "erp_estoque.get_sku",
+          "status": "200 OK",
+          "latencyMs": 49,
+          "shortLabel": "200 OK · 49ms",
+          "detail": "GET /erp/stores/centro/sku/FX-20 → qty=3, price=42.90, valid='today'."
         },
         {
           "role": "service",
-          "text": "No exemplo, a cotação é R$ 42,90 e aparecem três unidades. O preço vale até o fim do dia e o estoque pode mudar. Quer que eu solicite uma reserva?",
-          "nodeId": "response",
-          "edge": "decision-response",
-          "reverse": false,
-          "badge": "resposta enviada",
-          "backendLog": "resposta automatizada enviada ao WhatsApp"
+          "text": "O filtro FX-20 está R$ 42,90 hoje, com 3 unidades na loja Centro. Quer que eu reserve uma até as 17h?",
+          "nodeId": "egress",
+          "edge": "data-egress",
+          "tool": "egress.whatsapp_send",
+          "status": "branch_taken",
+          "latencyMs": 29,
+          "shortLabel": "branch_taken · 29ms",
+          "detail": "Resposta montada a partir do retorno do domínio e enviada ao cliente."
         },
         {
           "role": "customer",
-          "text": "Sim, pode reservar uma unidade até as 17h.",
-          "nodeId": "channel",
-          "edge": "channel-orchestrator",
-          "reverse": false,
-          "badge": "confirmação",
-          "backendLog": "POST /webhook/whatsapp · retorno do cliente recebido"
+          "text": "Sim, pode reservar uma até as 17h.",
+          "nodeId": "ingress",
+          "edge": "ingress-router",
+          "tool": "POST /webhooks/whatsapp",
+          "status": "200 OK",
+          "latencyMs": 14,
+          "shortLabel": "200·14ms",
+          "detail": "Payload recebido da Meta Cloud API e enfileirado para classificação."
         },
         {
           "role": "system",
-          "nodeId": "external",
-          "edge": "rules-external",
-          "reverse": false,
-          "badge": "reserva confirmada",
-          "backendLog": "POST /api/estoque/reservas → 201 Created (ref. 62014 · validade 17h · loja Centro)."
+          "nodeId": "data",
+          "edge": "policy-data",
+          "tool": "erp_estoque.reserve_sku",
+          "status": "201 Created",
+          "latencyMs": 57,
+          "shortLabel": "201 Created · 57ms",
+          "detail": "POST /erp/reservations → ref='62014', store='centro', expires='17:00'."
         },
         {
           "role": "service",
-          "text": "Reserva fictícia confirmada até 17h na loja Centro, referência 62014. A cotação vale até o fim do dia; a compra é concluída no balcão.",
-          "nodeId": "response",
-          "edge": "decision-response",
-          "reverse": false,
-          "badge": "resposta enviada",
-          "backendLog": "retorno final enviado ao cliente pelo WhatsApp"
+          "text": "Reserva confirmada até 17h na loja Centro (código 62014). O pagamento e a retirada são feitos direto no balcão.",
+          "nodeId": "egress",
+          "edge": "data-egress",
+          "tool": "POST /v19/messages",
+          "status": "200 OK",
+          "latencyMs": 27,
+          "shortLabel": "200 OK · 27ms",
+          "detail": "Mensagem final entregue via Meta Cloud API."
         }
       ]
     },
@@ -643,96 +721,106 @@ window.JOURNEYS = {
       "sector": "auto-parts",
       "number": "07",
       "title": "Acompanhar pedido e entrega",
-      "subtitle": "Status, nova previsão e alternativa humana.",
-      "intro": "A pessoa recebe o status consultado e um caminho de atendimento quando a previsão falha.",
+      "subtitle": "Status oficial da transportadora e escalonamento em atraso.",
+      "intro": "Lê eventos oficiais de rastreio e encaminha atrasos para a equipe de entregas.",
       "brand": "Autopeças Rota",
-      "externalSystem": "Rastreio Transportadora",
+      "externalSystem": "Rastreio · ERP",
       "steps": [
         {
           "role": "customer",
-          "text": "Meu pedido fictício 73421 ainda não chegou. Conseguem ver o que aconteceu?",
-          "nodeId": "channel",
-          "edge": "channel-orchestrator",
-          "reverse": false,
-          "badge": "mensagem recebida",
-          "backendLog": "POST /webhook/whatsapp · mensagem do cliente recebida"
+          "text": "Meu pedido 73421 ainda não chegou. Conseguem ver o que aconteceu?",
+          "nodeId": "ingress",
+          "edge": "ingress-router",
+          "tool": "POST /webhooks/whatsapp",
+          "status": "200 OK",
+          "latencyMs": 17,
+          "shortLabel": "200·17ms",
+          "detail": "Payload recebido da Meta Cloud API e enfileirado para classificação."
         },
         {
           "role": "service",
-          "text": "Vou conferir o andamento e o prazo registrado. Se houver atraso, explico as opções disponíveis ou chamo a equipe.",
-          "nodeId": "orchestrator",
-          "edge": "channel-orchestrator",
-          "reverse": true,
-          "badge": "resposta da IA",
-          "backendLog": "orquestrador IA · resposta enviada ao WhatsApp"
+          "text": "Vou conferir o último evento da transportadora e o prazo oficial para você.",
+          "nodeId": "router",
+          "edge": "router-egress",
+          "tool": "router.intent_classify",
+          "status": "masked_pii",
+          "latencyMs": 25,
+          "shortLabel": "masked_pii · 25ms",
+          "detail": "Intenção classificada com mascaramento de PII antes de responder."
         },
         {
           "role": "customer",
-          "text": "O prazo era hoje. Preciso saber quando posso receber.",
-          "nodeId": "channel",
-          "edge": "channel-orchestrator",
-          "reverse": false,
-          "badge": "mensagem recebida",
-          "backendLog": "POST /webhook/whatsapp · mensagem do cliente recebida"
+          "text": "O prazo era hoje. Preciso saber quando recebo.",
+          "nodeId": "ingress",
+          "edge": "ingress-router",
+          "tool": "POST /webhooks/whatsapp",
+          "status": "200 OK",
+          "latencyMs": 15,
+          "shortLabel": "200·15ms",
+          "detail": "Payload recebido da Meta Cloud API e enfileirado para classificação."
         },
         {
           "role": "system",
-          "nodeId": "rules",
-          "edge": "orchestrator-rules",
-          "reverse": false,
-          "badge": "validando regras",
-          "backendLog": "Valida pedido 73421 e consulta último evento oficial da transportadora sem estimar prazo próprio."
+          "nodeId": "policy",
+          "edge": "router-policy",
+          "tool": "policy.rbac_lgpd_check",
+          "status": "200 OK",
+          "latencyMs": 10,
+          "shortLabel": "OK·10ms",
+          "detail": "Regra: proibido estimar prazo fora do retorno oficial da transportadora."
         },
         {
           "role": "system",
-          "nodeId": "external",
-          "edge": "rules-external",
-          "reverse": false,
-          "badge": "consultando API",
-          "backendLog": "GET /api/rastreio/pedido/73421 → 200 OK { evento: 'ocorrencia', previsao: 'amanha' }"
-        },
-        {
-          "role": "system",
-          "nodeId": "decision",
-          "edge": "external-decision",
-          "reverse": false,
-          "badge": "ocorrência na rota",
-          "backendLog": "Transportadora retornou ocorrência na entrega; nova previsão oficial: amanhã. Oferece acompanhamento humano."
+          "nodeId": "data",
+          "edge": "policy-data",
+          "tool": "erp_estoque.track_order",
+          "status": "200 OK",
+          "latencyMs": 68,
+          "shortLabel": "200 OK · 68ms",
+          "detail": "GET /orders/73421/tracking → event='route_delay', eta='tomorrow'."
         },
         {
           "role": "service",
-          "text": "O sistema registrou uma ocorrência e estima a entrega para amanhã. Essa previsão ainda depende da transportadora. Quer que eu solicite acompanhamento da loja?",
-          "nodeId": "response",
-          "edge": "decision-response",
-          "reverse": false,
-          "badge": "resposta enviada",
-          "backendLog": "resposta automatizada enviada ao WhatsApp"
+          "text": "A transportadora registrou uma ocorrência na rota e atualizou a previsão para amanhã. Quer que eu acione a equipe para acompanhar até a entrega?",
+          "nodeId": "egress",
+          "edge": "data-egress",
+          "tool": "egress.whatsapp_send",
+          "status": "branch_taken",
+          "latencyMs": 36,
+          "shortLabel": "branch_taken · 36ms",
+          "detail": "Resposta montada a partir do retorno do domínio e enviada ao cliente."
         },
         {
           "role": "customer",
-          "text": "Sim, por favor. Se não chegar amanhã, quero falar com alguém.",
-          "nodeId": "channel",
-          "edge": "channel-orchestrator",
-          "reverse": false,
-          "badge": "confirmação",
-          "backendLog": "POST /webhook/whatsapp · retorno do cliente recebido"
+          "text": "Sim, se não chegar amanhã quero falar com alguém.",
+          "nodeId": "ingress",
+          "edge": "ingress-router",
+          "tool": "POST /webhooks/whatsapp",
+          "status": "200 OK",
+          "latencyMs": 14,
+          "shortLabel": "200·14ms",
+          "detail": "Payload recebido da Meta Cloud API e enfileirado para classificação."
         },
         {
           "role": "system",
-          "nodeId": "human",
-          "edge": "decision-human",
-          "reverse": false,
-          "badge": "equipe acionada",
-          "backendLog": "POST /api/tickets/entregas → protocolo 81024 vinculado à equipe até confirmação final de entrega."
+          "nodeId": "handoff",
+          "edge": "data-handoff",
+          "tool": "amqp.enqueue_human_desk",
+          "status": "202 Queued",
+          "latencyMs": 28,
+          "shortLabel": "202 Queued · 28ms",
+          "detail": "Ticket #81024 aberto na fila Entregas com evento route_delay e SLA de retorno."
         },
         {
           "role": "service",
-          "text": "Protocolo fictício 81024 criado e vinculado à equipe de entregas. A previsão informada é amanhã; se falhar, a equipe retorna por este atendimento.",
-          "nodeId": "human",
-          "edge": "decision-human",
-          "reverse": false,
-          "badge": "transbordo humano",
-          "backendLog": "transbordo concluído · atendimento encaminhado à equipe"
+          "text": "Protocolo #81024 vinculado à equipe de entregas. O caso segue em aberto e, se a entrega atrasar amanhã, eles te chamam por aqui.",
+          "nodeId": "egress",
+          "edge": "handoff-egress",
+          "tool": "POST /v19/messages",
+          "status": "branch_taken",
+          "latencyMs": 26,
+          "shortLabel": "branch_taken · 26ms",
+          "detail": "Mensagem final entregue via Meta Cloud API."
         }
       ]
     },
@@ -742,95 +830,105 @@ window.JOURNEYS = {
       "number": "08",
       "title": "Solicitar troca ou avaliação de garantia",
       "subtitle": "Protocolo, política aplicável e retorno da equipe.",
-      "intro": "O atendimento registra o relato e orienta o processo sem garantir aprovação antes da análise.",
+      "intro": "Abre análise de divergência seguindo a política vigente, sem aprovação automática.",
       "brand": "Autopeças Rota",
-      "externalSystem": "Política de Troca",
+      "externalSystem": "Política · ERP",
       "steps": [
         {
           "role": "customer",
-          "text": "Recebi uma peça diferente da que pedi. Como posso solicitar uma troca?",
-          "nodeId": "channel",
-          "edge": "channel-orchestrator",
-          "reverse": false,
-          "badge": "mensagem recebida",
-          "backendLog": "POST /webhook/whatsapp · mensagem do cliente recebida"
+          "text": "Recebi uma peça diferente da que pedi. Como solicito a troca?",
+          "nodeId": "ingress",
+          "edge": "ingress-router",
+          "tool": "POST /webhooks/whatsapp",
+          "status": "200 OK",
+          "latencyMs": 18,
+          "shortLabel": "200·18ms",
+          "detail": "Payload recebido da Meta Cloud API e enfileirado para classificação."
         },
         {
           "role": "service",
-          "text": "Vou registrar o problema e consultar as regras de troca. A análise depende do pedido e da política aplicável; ainda não consigo confirmar o resultado.",
-          "nodeId": "orchestrator",
-          "edge": "channel-orchestrator",
-          "reverse": true,
-          "badge": "resposta da IA",
-          "backendLog": "orquestrador IA · resposta enviada ao WhatsApp"
+          "text": "Sinto muito por isso! Me passa o número do pedido e como está a embalagem para eu checar a política.",
+          "nodeId": "router",
+          "edge": "router-egress",
+          "tool": "router.intent_classify",
+          "status": "masked_pii",
+          "latencyMs": 27,
+          "shortLabel": "masked_pii · 27ms",
+          "detail": "Intenção classificada com mascaramento de PII antes de responder."
         },
         {
           "role": "customer",
-          "text": "O pedido fictício é 73421. A embalagem está fechada.",
-          "nodeId": "channel",
-          "edge": "channel-orchestrator",
-          "reverse": false,
-          "badge": "mensagem recebida",
-          "backendLog": "POST /webhook/whatsapp · mensagem do cliente recebida"
+          "text": "Pedido 73421. A embalagem ainda está fechada.",
+          "nodeId": "ingress",
+          "edge": "ingress-router",
+          "tool": "POST /webhooks/whatsapp",
+          "status": "200 OK",
+          "latencyMs": 14,
+          "shortLabel": "200·14ms",
+          "detail": "Payload recebido da Meta Cloud API e enfileirado para classificação."
         },
         {
           "role": "system",
-          "nodeId": "rules",
-          "edge": "orchestrator-rules",
-          "reverse": false,
-          "badge": "validando regras",
-          "backendLog": "Localiza pedido 73421 e checa política de troca/devolução sem coletar dados de pagamento nem aprovar sozinho."
+          "nodeId": "policy",
+          "edge": "router-policy",
+          "tool": "policy.rbac_lgpd_check",
+          "status": "200 OK",
+          "latencyMs": 11,
+          "shortLabel": "OK·11ms",
+          "detail": "Bloqueio: coleta de pagamento vedada no chat; troca exige análise humana."
         },
         {
           "role": "system",
-          "nodeId": "external",
-          "edge": "rules-external",
-          "reverse": false,
-          "badge": "consultando API",
-          "backendLog": "GET /api/pedidos/73421/politica-troca → 200 OK { divergencia: true, elegivel_analise: true }"
-        },
-        {
-          "role": "system",
-          "nodeId": "decision",
-          "edge": "external-decision",
-          "reverse": false,
-          "badge": "divergência aberta",
-          "backendLog": "Divergência de item confirmada no pedido; política permite abrir análise humana com a equipe de trocas."
+          "nodeId": "data",
+          "edge": "policy-data",
+          "tool": "erp_estoque.check_policy",
+          "status": "200 OK",
+          "latencyMs": 53,
+          "shortLabel": "200 OK · 53ms",
+          "detail": "GET /orders/73421/return-policy → item_mismatch=true, eligible_review=true."
         },
         {
           "role": "service",
-          "text": "O pedido mostra uma divergência de item. Posso abrir uma solicitação para a equipe avaliar e informar os próximos passos previstos na política?",
-          "nodeId": "response",
-          "edge": "decision-response",
-          "reverse": false,
-          "badge": "resposta enviada",
-          "backendLog": "resposta automatizada enviada ao WhatsApp"
+          "text": "Identifiquei a divergência no pedido 73421 e já dá para abrir a análise com a equipe de trocas. Posso registrar agora?",
+          "nodeId": "egress",
+          "edge": "data-egress",
+          "tool": "egress.whatsapp_send",
+          "status": "branch_taken",
+          "latencyMs": 31,
+          "shortLabel": "branch_taken · 31ms",
+          "detail": "Resposta montada a partir do retorno do domínio e enviada ao cliente."
         },
         {
           "role": "customer",
           "text": "Pode abrir. Quero saber como devolver a peça.",
-          "nodeId": "channel",
-          "edge": "channel-orchestrator",
-          "reverse": false,
-          "badge": "confirmação",
-          "backendLog": "POST /webhook/whatsapp · retorno do cliente recebido"
+          "nodeId": "ingress",
+          "edge": "ingress-router",
+          "tool": "POST /webhooks/whatsapp",
+          "status": "200 OK",
+          "latencyMs": 14,
+          "shortLabel": "200·14ms",
+          "detail": "Payload recebido da Meta Cloud API e enfileirado para classificação."
         },
         {
           "role": "system",
-          "nodeId": "human",
-          "edge": "decision-human",
-          "reverse": false,
-          "badge": "equipe de trocas",
-          "backendLog": "POST /api/tickets/trocas → solicitação 82031 enviada à equipe com dados mínimos do pedido."
+          "nodeId": "handoff",
+          "edge": "data-handoff",
+          "tool": "amqp.enqueue_human_desk",
+          "status": "202 Queued",
+          "latencyMs": 30,
+          "shortLabel": "202 Queued · 30ms",
+          "detail": "Ticket #82031 enfileirado em Trocas & Garantias com dados mínimos do pedido."
         },
         {
           "role": "service",
-          "text": "Solicitação fictícia 82031 registrada e enviada à equipe de trocas. A equipe retorna com a análise e, se aprovada, as instruções de devolução; nenhuma troca foi autorizada automaticamente.",
-          "nodeId": "human",
-          "edge": "decision-human",
-          "reverse": false,
-          "badge": "transbordo humano",
-          "backendLog": "transbordo concluído · atendimento encaminhado à equipe"
+          "text": "Solicitação #82031 enviada à equipe de trocas. Eles retornam por aqui com a análise e as instruções de devolução.",
+          "nodeId": "egress",
+          "edge": "handoff-egress",
+          "tool": "POST /v19/messages",
+          "status": "branch_taken",
+          "latencyMs": 27,
+          "shortLabel": "branch_taken · 27ms",
+          "detail": "Mensagem final entregue via Meta Cloud API."
         }
       ]
     },
@@ -839,96 +937,106 @@ window.JOURNEYS = {
       "sector": "supermarket",
       "number": "09",
       "title": "Montar e cadastrar uma lista",
-      "subtitle": "Itens e quantidades revisados antes de salvar.",
-      "intro": "A lista é lida de volta para corrigir ambiguidades e definir substituições antes de qualquer compra.",
+      "subtitle": "Itens, quantidades e revisão antes de salvar.",
+      "intro": "Estrutura itens em linguagem natural e salva a lista sem criar pedido nem cobrança.",
       "brand": "Mercado Vila",
-      "externalSystem": "Estoque / Separação",
+      "externalSystem": "Catalog · Orders",
       "steps": [
         {
           "role": "customer",
-          "text": "Quero fazer uma lista: dois litros de leite integral, um pacote de café de 500 gramas e seis bananas.",
-          "nodeId": "channel",
-          "edge": "channel-orchestrator",
-          "reverse": false,
-          "badge": "mensagem recebida",
-          "backendLog": "POST /webhook/whatsapp · mensagem do cliente recebida"
+          "text": "Quero montar uma lista: dois litros de leite integral, um café de 500 g e seis bananas.",
+          "nodeId": "ingress",
+          "edge": "ingress-router",
+          "tool": "POST /webhooks/whatsapp",
+          "status": "200 OK",
+          "latencyMs": 19,
+          "shortLabel": "200·19ms",
+          "detail": "Payload recebido da Meta Cloud API e enfileirado para classificação."
         },
         {
           "role": "service",
-          "text": "Anotei esses itens. Para evitar troca errada, prefere alguma marca ou tamanho específico para o leite e o café?",
-          "nodeId": "orchestrator",
-          "edge": "channel-orchestrator",
-          "reverse": true,
-          "badge": "resposta da IA",
-          "backendLog": "orquestrador IA · resposta enviada ao WhatsApp"
+          "text": "Anotado! Alguma marca específica para o leite ou tipo para o café?",
+          "nodeId": "router",
+          "edge": "router-egress",
+          "tool": "router.intent_classify",
+          "status": "masked_pii",
+          "latencyMs": 26,
+          "shortLabel": "masked_pii · 26ms",
+          "detail": "Intenção classificada com mascaramento de PII antes de responder."
         },
         {
           "role": "customer",
-          "text": "Qualquer marca de leite integral. Café tradicional, pacote de 500 gramas.",
-          "nodeId": "channel",
-          "edge": "channel-orchestrator",
-          "reverse": false,
-          "badge": "mensagem recebida",
-          "backendLog": "POST /webhook/whatsapp · mensagem do cliente recebida"
+          "text": "Qualquer leite integral. Café tradicional, pacote de 500 g.",
+          "nodeId": "ingress",
+          "edge": "ingress-router",
+          "tool": "POST /webhooks/whatsapp",
+          "status": "200 OK",
+          "latencyMs": 15,
+          "shortLabel": "200·15ms",
+          "detail": "Payload recebido da Meta Cloud API e enfileirado para classificação."
         },
         {
           "role": "system",
-          "nodeId": "rules",
-          "edge": "orchestrator-rules",
-          "reverse": false,
-          "badge": "validando regras",
-          "backendLog": "Extrai itens, quantidades e unidades e bloqueia qualquer substituição sem autorização expressa do cliente."
+          "nodeId": "policy",
+          "edge": "router-policy",
+          "tool": "policy.rbac_lgpd_check",
+          "status": "200 OK",
+          "latencyMs": 9,
+          "shortLabel": "OK·9ms",
+          "detail": "Regra: salvar apenas após revisão final; proibir substituição sem aval."
         },
         {
           "role": "system",
-          "nodeId": "external",
-          "edge": "rules-external",
-          "reverse": false,
-          "badge": "consultando API",
-          "backendLog": "POST /api/listas/validar → 200 OK (3 itens mapeados · sem ambiguidade)"
-        },
-        {
-          "role": "system",
-          "nodeId": "decision",
-          "edge": "external-decision",
-          "reverse": false,
-          "badge": "itens conferidos",
-          "backendLog": "Itens validados no catálogo da loja. Aguardando confirmação para salvar (sem gerar pedido ou cobrança)."
+          "nodeId": "data",
+          "edge": "policy-data",
+          "tool": "pdv_orders.parse_list",
+          "status": "200 OK",
+          "latencyMs": 41,
+          "shortLabel": "200 OK · 41ms",
+          "detail": "POST /lists/parse → 3 itens estruturados (unambiguous=true, total_alerts=0)."
         },
         {
           "role": "service",
-          "text": "Resumo: 2 L de leite integral, 1 pacote de café tradicional de 500 g e 6 bananas. Posso salvar esta lista como “Compras da semana”?",
-          "nodeId": "response",
-          "edge": "decision-response",
-          "reverse": false,
-          "badge": "resposta enviada",
-          "backendLog": "resposta automatizada enviada ao WhatsApp"
+          "text": "Ficou assim: 2 L de leite integral, 1 café tradicional 500 g e 6 bananas. Posso salvar como “Compras da semana”?",
+          "nodeId": "egress",
+          "edge": "data-egress",
+          "tool": "egress.whatsapp_send",
+          "status": "branch_taken",
+          "latencyMs": 30,
+          "shortLabel": "branch_taken · 30ms",
+          "detail": "Resposta montada a partir do retorno do domínio e enviada ao cliente."
         },
         {
           "role": "customer",
-          "text": "Sim. Se algum item faltar, não substitua sem me perguntar.",
-          "nodeId": "channel",
-          "edge": "channel-orchestrator",
-          "reverse": false,
-          "badge": "confirmação",
-          "backendLog": "POST /webhook/whatsapp · retorno do cliente recebido"
+          "text": "Sim. Se faltar algum item, não substitua sem perguntar.",
+          "nodeId": "ingress",
+          "edge": "ingress-router",
+          "tool": "POST /webhooks/whatsapp",
+          "status": "200 OK",
+          "latencyMs": 14,
+          "shortLabel": "200·14ms",
+          "detail": "Payload recebido da Meta Cloud API e enfileirado para classificação."
         },
         {
           "role": "system",
-          "nodeId": "external",
-          "edge": "rules-external",
-          "reverse": false,
-          "badge": "lista salva",
-          "backendLog": "POST /api/listas → 201 Created ('Compras da semana' · regra: perguntar antes de substituir)."
+          "nodeId": "data",
+          "edge": "policy-data",
+          "tool": "pdv_orders.save_list",
+          "status": "201 Created",
+          "latencyMs": 47,
+          "shortLabel": "201 Created · 47ms",
+          "detail": "POST /lists → saved='Compras da semana', allow_substitution=false."
         },
         {
           "role": "service",
-          "text": "Lista fictícia salva. Quando quiser, posso consultar preços ou ajudar a agendar uma entrega separadamente.",
-          "nodeId": "response",
-          "edge": "decision-response",
-          "reverse": false,
-          "badge": "resposta enviada",
-          "backendLog": "retorno final enviado ao cliente pelo WhatsApp"
+          "text": "Lista “Compras da semana” salva com aviso para perguntar antes de substituir. Quando quiser, consulto preços ou agendo a entrega.",
+          "nodeId": "egress",
+          "edge": "data-egress",
+          "tool": "POST /v19/messages",
+          "status": "200 OK",
+          "latencyMs": 28,
+          "shortLabel": "200 OK · 28ms",
+          "detail": "Mensagem final entregue via Meta Cloud API."
         }
       ]
     },
@@ -937,96 +1045,106 @@ window.JOURNEYS = {
       "sector": "supermarket",
       "number": "10",
       "title": "Consultar preço e condições de oferta",
-      "subtitle": "Loja, período e regras da promoção.",
-      "intro": "A resposta explica unidade, validade e condição; preço consultado não é promessa de preço no caixa.",
+      "subtitle": "Loja, fidelidade e encaminhamento em divergência de etiqueta.",
+      "intro": "Consulta preço promocional no cache Redis e encaminha divergência de gôndola à gerência.",
       "brand": "Mercado Vila",
-      "externalSystem": "Tabela de Preços",
+      "externalSystem": "Redis · Preços",
       "steps": [
         {
           "role": "customer",
-          "text": "Quanto está o café de 500 gramas na loja Centro? Vi uma oferta ontem.",
-          "nodeId": "channel",
-          "edge": "channel-orchestrator",
-          "reverse": false,
-          "badge": "mensagem recebida",
-          "backendLog": "POST /webhook/whatsapp · mensagem do cliente recebida"
+          "text": "Quanto está o café de 500 g na loja Centro? Vi uma oferta ontem.",
+          "nodeId": "ingress",
+          "edge": "ingress-router",
+          "tool": "POST /webhooks/whatsapp",
+          "status": "200 OK",
+          "latencyMs": 16,
+          "shortLabel": "200·16ms",
+          "detail": "Payload recebido da Meta Cloud API e enfileirado para classificação."
         },
         {
           "role": "service",
-          "text": "Vou conferir a oferta vigente nessa loja. Você participa do programa de fidelidade? Algumas promoções têm essa condição.",
-          "nodeId": "orchestrator",
-          "edge": "channel-orchestrator",
-          "reverse": true,
-          "badge": "resposta da IA",
-          "backendLog": "orquestrador IA · resposta enviada ao WhatsApp"
+          "text": "Vou consultar a oferta vigente nessa loja. Você tem cadastro no programa de fidelidade?",
+          "nodeId": "router",
+          "edge": "router-egress",
+          "tool": "router.intent_classify",
+          "status": "masked_pii",
+          "latencyMs": 25,
+          "shortLabel": "masked_pii · 25ms",
+          "detail": "Intenção classificada com mascaramento de PII antes de responder."
         },
         {
           "role": "customer",
-          "text": "Sim, sou cadastrado no programa.",
-          "nodeId": "channel",
-          "edge": "channel-orchestrator",
-          "reverse": false,
-          "badge": "mensagem recebida",
-          "backendLog": "POST /webhook/whatsapp · mensagem do cliente recebida"
+          "text": "Sim, sou cadastrado.",
+          "nodeId": "ingress",
+          "edge": "ingress-router",
+          "tool": "POST /webhooks/whatsapp",
+          "status": "200 OK",
+          "latencyMs": 12,
+          "shortLabel": "200·12ms",
+          "detail": "Payload recebido da Meta Cloud API e enfileirado para classificação."
         },
         {
           "role": "system",
-          "nodeId": "rules",
-          "edge": "orchestrator-rules",
-          "reverse": false,
-          "badge": "validando regras",
-          "backendLog": "Confere unidade (500 g), loja Centro, validade da promoção e vínculo do cliente ao programa de fidelidade."
+          "nodeId": "policy",
+          "edge": "router-policy",
+          "tool": "policy.rbac_lgpd_check",
+          "status": "200 OK",
+          "latencyMs": 10,
+          "shortLabel": "OK·10ms",
+          "detail": "Validação de loja Centro, validade da promoção e CPF/fidelidade vinculado."
         },
         {
           "role": "system",
-          "nodeId": "external",
-          "edge": "rules-external",
-          "reverse": false,
-          "badge": "consultando API",
-          "backendLog": "GET /api/precos/ofertas?sku=cafe-500g&loja=centro&fidelidade=true → 200 OK { preco: 18.90 }"
-        },
-        {
-          "role": "system",
-          "nodeId": "decision",
-          "edge": "external-decision",
-          "reverse": false,
-          "badge": "oferta vigente",
-          "backendLog": "Preço promocional vigente: R$ 18,90 (limite 4 un.). Ao relatar etiqueta de R$ 16,90, aciona a gerência."
+          "nodeId": "data",
+          "edge": "policy-data",
+          "tool": "redis_cache.get_promo",
+          "status": "200 OK",
+          "latencyMs": 18,
+          "shortLabel": "200 OK · 18ms",
+          "detail": "GET cache:promo:centro:cafe-500g → price=18.90, limit=4, loyalty=true (HIT)."
         },
         {
           "role": "service",
-          "text": "No exemplo, o preço promocional é R$ 18,90 até hoje, limitado a 4 unidades por cadastro. O valor precisa ser confirmado no caixa. Quer consultar outro produto?",
-          "nodeId": "response",
-          "edge": "decision-response",
-          "reverse": false,
-          "badge": "resposta enviada",
-          "backendLog": "resposta automatizada enviada ao WhatsApp"
+          "text": "Hoje o café 500 g sai por R$ 18,90 para clientes fidelidade (limite de 4 unidades por cadastro).",
+          "nodeId": "egress",
+          "edge": "data-egress",
+          "tool": "egress.whatsapp_send",
+          "status": "branch_taken",
+          "latencyMs": 29,
+          "shortLabel": "branch_taken · 29ms",
+          "detail": "Resposta montada a partir do retorno do domínio e enviada ao cliente."
         },
         {
           "role": "customer",
-          "text": "Na etiqueta da loja está R$ 16,90. Como resolvo essa diferença?",
-          "nodeId": "channel",
-          "edge": "channel-orchestrator",
-          "reverse": false,
-          "badge": "confirmação",
-          "backendLog": "POST /webhook/whatsapp · retorno do cliente recebido"
+          "text": "Na etiqueta da gôndola está R$ 16,90. Como resolvo essa diferença?",
+          "nodeId": "ingress",
+          "edge": "ingress-router",
+          "tool": "POST /webhooks/whatsapp",
+          "status": "200 OK",
+          "latencyMs": 16,
+          "shortLabel": "200·16ms",
+          "detail": "Payload recebido da Meta Cloud API e enfileirado para classificação."
         },
         {
           "role": "system",
-          "nodeId": "human",
-          "edge": "decision-human",
-          "reverse": false,
-          "badge": "gerência acionada",
-          "backendLog": "POST /api/tickets/loja-centro → divergência de etiqueta encaminhada à gerência (protocolo 92011)."
+          "nodeId": "handoff",
+          "edge": "data-handoff",
+          "tool": "amqp.enqueue_human_desk",
+          "status": "202 Queued",
+          "latencyMs": 27,
+          "shortLabel": "202 Queued · 27ms",
+          "detail": "Ticket #92011 encaminhado para Gerência Loja Centro (divergência R$ 18,90 vs R$ 16,90)."
         },
         {
           "role": "service",
-          "text": "A gerência conferiu a etiqueta e aplicou R$ 16,90 conforme a regra da loja neste exemplo. Protocolo fictício 92011 encerrado antes da compra.",
-          "nodeId": "human",
-          "edge": "decision-human",
-          "reverse": false,
-          "badge": "transbordo humano",
-          "backendLog": "transbordo concluído · atendimento encaminhado à equipe"
+          "text": "Acionei a gerência da loja Centro com o protocolo #92011 para conferir a etiqueta e confirmar o menor valor antes do caixa.",
+          "nodeId": "egress",
+          "edge": "handoff-egress",
+          "tool": "POST /v19/messages",
+          "status": "branch_taken",
+          "latencyMs": 26,
+          "shortLabel": "branch_taken · 26ms",
+          "detail": "Mensagem final entregue via Meta Cloud API."
         }
       ]
     },
@@ -1035,96 +1153,106 @@ window.JOURNEYS = {
       "sector": "supermarket",
       "number": "11",
       "title": "Tratar item faltante ou substituição",
-      "subtitle": "Consentimento, alternativa e registro do caso.",
-      "intro": "Item indisponível não vira substituição automática; a pessoa decide se aceita outra opção.",
+      "subtitle": "Auditoria de separação e cobrança com retorno humano.",
+      "intro": "Cruza pedido, separação e nota antes de escalar possível estorno para a equipe.",
       "brand": "Mercado Vila",
-      "externalSystem": "Estoque / Separação",
+      "externalSystem": "PDV / Orders",
       "steps": [
         {
           "role": "customer",
-          "text": "Faltou um item no meu pedido fictício 45018 e apareceu uma substituição que eu não pedi.",
-          "nodeId": "channel",
-          "edge": "channel-orchestrator",
-          "reverse": false,
-          "badge": "mensagem recebida",
-          "backendLog": "POST /webhook/whatsapp · mensagem do cliente recebida"
+          "text": "Faltou um item no meu pedido 45018 e veio uma substituição que não pedi.",
+          "nodeId": "ingress",
+          "edge": "ingress-router",
+          "tool": "POST /webhooks/whatsapp",
+          "status": "200 OK",
+          "latencyMs": 18,
+          "shortLabel": "200·18ms",
+          "detail": "Payload recebido da Meta Cloud API e enfileirado para classificação."
         },
         {
           "role": "service",
-          "text": "Sinto muito. Vou conferir o que foi pedido e separado. Não vou aprovar outra substituição sem sua autorização.",
-          "nodeId": "orchestrator",
-          "edge": "channel-orchestrator",
-          "reverse": true,
-          "badge": "resposta da IA",
-          "backendLog": "orquestrador IA · resposta enviada ao WhatsApp"
+          "text": "Sinto muito! Vou cruzar o pedido com a separação agora. Não aprovo nenhuma outra troca sem sua permissão.",
+          "nodeId": "router",
+          "edge": "router-egress",
+          "tool": "router.intent_classify",
+          "status": "masked_pii",
+          "latencyMs": 28,
+          "shortLabel": "masked_pii · 28ms",
+          "detail": "Intenção classificada com mascaramento de PII antes de responder."
         },
         {
           "role": "customer",
-          "text": "Eu queria o produto original. Não quero a alternativa que mandaram.",
-          "nodeId": "channel",
-          "edge": "channel-orchestrator",
-          "reverse": false,
-          "badge": "mensagem recebida",
-          "backendLog": "POST /webhook/whatsapp · mensagem do cliente recebida"
+          "text": "Quero o produto original, não a alternativa que enviaram.",
+          "nodeId": "ingress",
+          "edge": "ingress-router",
+          "tool": "POST /webhooks/whatsapp",
+          "status": "200 OK",
+          "latencyMs": 15,
+          "shortLabel": "200·15ms",
+          "detail": "Payload recebido da Meta Cloud API e enfileirado para classificação."
         },
         {
           "role": "system",
-          "nodeId": "rules",
-          "edge": "orchestrator-rules",
-          "reverse": false,
-          "badge": "validando regras",
-          "backendLog": "Compara pedido 45018, separação e comprovante; impede nova substituição ou reembolso automático sem aprovação."
+          "nodeId": "policy",
+          "edge": "router-policy",
+          "tool": "policy.rbac_lgpd_check",
+          "status": "200 OK",
+          "latencyMs": 11,
+          "shortLabel": "OK·11ms",
+          "detail": "Regra financeira: nenhum reembolso automático sem auditoria da loja."
         },
         {
           "role": "system",
-          "nodeId": "external",
-          "edge": "rules-external",
-          "reverse": false,
-          "badge": "consultando API",
-          "backendLog": "GET /api/pedidos/45018/conferencia → 200 OK { item_faltante: true, cobranca_registrada: true }"
-        },
-        {
-          "role": "system",
-          "nodeId": "decision",
-          "edge": "external-decision",
-          "reverse": false,
-          "badge": "cobrança detectada",
-          "backendLog": "Item original faltou e houve cobrança registrada. Encaminha divergência para análise da equipe responsável."
+          "nodeId": "data",
+          "edge": "policy-data",
+          "tool": "pdv_orders.audit_order",
+          "status": "200 OK",
+          "latencyMs": 62,
+          "shortLabel": "200 OK · 62ms",
+          "detail": "GET /orders/45018/audit → missing_item=true, billed=true, unauthorized_sub=true."
         },
         {
           "role": "service",
-          "text": "Entendi. Posso registrar a divergência e pedir que a loja verifique a tratativa prevista na política, como estorno do item ou outra solução autorizada?",
-          "nodeId": "response",
-          "edge": "decision-response",
-          "reverse": false,
-          "badge": "resposta enviada",
-          "backendLog": "resposta automatizada enviada ao WhatsApp"
+          "text": "Confirmei que o item original faltou e houve cobrança na nota. Posso abrir a revisão de cobrança com a loja agora?",
+          "nodeId": "egress",
+          "edge": "data-egress",
+          "tool": "egress.whatsapp_send",
+          "status": "branch_taken",
+          "latencyMs": 33,
+          "shortLabel": "branch_taken · 33ms",
+          "detail": "Resposta montada a partir do retorno do domínio e enviada ao cliente."
         },
         {
           "role": "customer",
-          "text": "Sim. Quero que confiram a cobrança do item faltante.",
-          "nodeId": "channel",
-          "edge": "channel-orchestrator",
-          "reverse": false,
-          "badge": "confirmação",
-          "backendLog": "POST /webhook/whatsapp · retorno do cliente recebido"
+          "text": "Sim, quero que confiram a cobrança.",
+          "nodeId": "ingress",
+          "edge": "ingress-router",
+          "tool": "POST /webhooks/whatsapp",
+          "status": "200 OK",
+          "latencyMs": 13,
+          "shortLabel": "200·13ms",
+          "detail": "Payload recebido da Meta Cloud API e enfileirado para classificação."
         },
         {
           "role": "system",
-          "nodeId": "human",
-          "edge": "decision-human",
-          "reverse": false,
-          "badge": "equipe acionada",
-          "backendLog": "POST /api/tickets/cobranca → protocolo 92017 aberto com preferência do cliente e divergência."
+          "nodeId": "handoff",
+          "edge": "data-handoff",
+          "tool": "amqp.enqueue_human_desk",
+          "status": "202 Queued",
+          "latencyMs": 29,
+          "shortLabel": "202 Queued · 29ms",
+          "detail": "Ticket #92017 criado em Auditoria / Estornos com evidência da separação."
         },
         {
           "role": "service",
-          "text": "Protocolo fictício 92017 criado. A equipe verifica a cobrança e retorna com a solução aprovada.",
-          "nodeId": "human",
-          "edge": "decision-human",
-          "reverse": false,
-          "badge": "transbordo humano",
-          "backendLog": "transbordo concluído · atendimento encaminhado à equipe"
+          "text": "Protocolo #92017 registrado com a equipe da loja. Eles conferem a cobrança e retornam por aqui com a solução aprovada.",
+          "nodeId": "egress",
+          "edge": "handoff-egress",
+          "tool": "POST /v19/messages",
+          "status": "branch_taken",
+          "latencyMs": 27,
+          "shortLabel": "branch_taken · 27ms",
+          "detail": "Mensagem final entregue via Meta Cloud API."
         }
       ]
     },
@@ -1133,96 +1261,106 @@ window.JOURNEYS = {
       "sector": "supermarket",
       "number": "12",
       "title": "Agendar uma entrega",
-      "subtitle": "Área, janela, taxa e endereço confirmados antes da reserva.",
-      "intro": "A janela só é reservada depois de mostrar as condições e confirmar os dados necessários.",
+      "subtitle": "Área de atendimento, janela livre e confirmação de taxa.",
+      "intro": "Valida CEP sem expor endereço completo no chat e reserva apenas após aceite.",
       "brand": "Mercado Vila",
-      "externalSystem": "Rastreio de Entrega",
+      "externalSystem": "Logistics · PDV",
       "steps": [
         {
           "role": "customer",
           "text": "Quero agendar a entrega da minha lista para amanhã à tarde.",
-          "nodeId": "channel",
-          "edge": "channel-orchestrator",
-          "reverse": false,
-          "badge": "mensagem recebida",
-          "backendLog": "POST /webhook/whatsapp · mensagem do cliente recebida"
+          "nodeId": "ingress",
+          "edge": "ingress-router",
+          "tool": "POST /webhooks/whatsapp",
+          "status": "200 OK",
+          "latencyMs": 16,
+          "shortLabel": "200·16ms",
+          "detail": "Payload recebido da Meta Cloud API e enfileirado para classificação."
         },
         {
           "role": "service",
-          "text": "Vou verificar se o endereço cadastrado está na área de entrega e quais janelas estão abertas. A consulta não reserva um horário ainda.",
-          "nodeId": "orchestrator",
-          "edge": "channel-orchestrator",
-          "reverse": true,
-          "badge": "resposta da IA",
-          "backendLog": "orquestrador IA · resposta enviada ao WhatsApp"
+          "text": "Vou verificar a área e as janelas abertas sem reservar ainda. Pode usar o endereço do cadastro?",
+          "nodeId": "router",
+          "edge": "router-egress",
+          "tool": "router.intent_classify",
+          "status": "masked_pii",
+          "latencyMs": 26,
+          "shortLabel": "masked_pii · 26ms",
+          "detail": "Intenção classificada com mascaramento de PII antes de responder."
         },
         {
           "role": "customer",
-          "text": "Pode usar o endereço que já está no meu cadastro.",
-          "nodeId": "channel",
-          "edge": "channel-orchestrator",
-          "reverse": false,
-          "badge": "mensagem recebida",
-          "backendLog": "POST /webhook/whatsapp · mensagem do cliente recebida"
+          "text": "Pode sim, usa o que já está cadastrado.",
+          "nodeId": "ingress",
+          "edge": "ingress-router",
+          "tool": "POST /webhooks/whatsapp",
+          "status": "200 OK",
+          "latencyMs": 14,
+          "shortLabel": "200·14ms",
+          "detail": "Payload recebido da Meta Cloud API e enfileirado para classificação."
         },
         {
           "role": "system",
-          "nodeId": "rules",
-          "edge": "orchestrator-rules",
-          "reverse": false,
-          "badge": "validando regras",
-          "backendLog": "Valida área de entrega sem expor endereço completo no chat e checa disponibilidade real de janelas e taxa."
+          "nodeId": "policy",
+          "edge": "router-policy",
+          "tool": "policy.rbac_lgpd_check",
+          "status": "200 OK",
+          "latencyMs": 10,
+          "shortLabel": "OK·10ms",
+          "detail": "LGPD: validação por CEP/raio sem exibir endereço completo no chat."
         },
         {
           "role": "system",
-          "nodeId": "external",
-          "edge": "rules-external",
-          "reverse": false,
-          "badge": "consultando API",
-          "backendLog": "GET /api/entregas/janelas?dia=amanha&periodo=tarde → 200 OK { faixa: '14h-18h', taxa: 8.00 }"
-        },
-        {
-          "role": "system",
-          "nodeId": "decision",
-          "edge": "external-decision",
-          "reverse": false,
-          "badge": "janela 14h–18h",
-          "backendLog": "Janela livre encontrada (14h às 18h, taxa R$ 8,00). Só reserva após confirmação explícita do cliente."
+          "nodeId": "data",
+          "edge": "policy-data",
+          "tool": "pdv_orders.get_windows",
+          "status": "200 OK",
+          "latencyMs": 47,
+          "shortLabel": "200 OK · 47ms",
+          "detail": "GET /delivery/windows?day=tomorrow&period=afternoon → window='14h-18h', fee=8.00."
         },
         {
           "role": "service",
-          "text": "Há uma janela das 14h às 18h, com taxa demonstrativa de R$ 8,00. Confirme se devo reservar nesse endereço cadastrado.",
-          "nodeId": "response",
-          "edge": "decision-response",
-          "reverse": false,
-          "badge": "resposta enviada",
-          "backendLog": "resposta automatizada enviada ao WhatsApp"
+          "text": "Tenho janela livre amanhã das 14h às 18h, com taxa de R$ 8,00. Confirma a reserva no endereço cadastrado?",
+          "nodeId": "egress",
+          "edge": "data-egress",
+          "tool": "egress.whatsapp_send",
+          "status": "branch_taken",
+          "latencyMs": 31,
+          "shortLabel": "branch_taken · 31ms",
+          "detail": "Resposta montada a partir do retorno do domínio e enviada ao cliente."
         },
         {
           "role": "customer",
-          "text": "Confirmo o endereço cadastrado e aceito a janela e a taxa.",
-          "nodeId": "channel",
-          "edge": "channel-orchestrator",
-          "reverse": false,
-          "badge": "confirmação",
-          "backendLog": "POST /webhook/whatsapp · retorno do cliente recebido"
+          "text": "Confirmo o endereço, a janela e a taxa.",
+          "nodeId": "ingress",
+          "edge": "ingress-router",
+          "tool": "POST /webhooks/whatsapp",
+          "status": "200 OK",
+          "latencyMs": 14,
+          "shortLabel": "200·14ms",
+          "detail": "Payload recebido da Meta Cloud API e enfileirado para classificação."
         },
         {
           "role": "system",
-          "nodeId": "external",
-          "edge": "rules-external",
-          "reverse": false,
-          "badge": "janela reservada",
-          "backendLog": "POST /api/entregas/reservas → 201 Created (amanhã · 14h–18h · endereço cadastrado)."
+          "nodeId": "data",
+          "edge": "policy-data",
+          "tool": "pdv_orders.book_window",
+          "status": "201 Created",
+          "latencyMs": 55,
+          "shortLabel": "201 Created · 55ms",
+          "detail": "POST /delivery/reservations → slot='14h-18h', fee=8.00, status='reserved'."
         },
         {
           "role": "service",
-          "text": "Entrega fictícia agendada para amanhã, das 14h às 18h. Você pode pedir à equipe para alterar ou cancelar.",
-          "nodeId": "response",
-          "edge": "decision-response",
-          "reverse": false,
-          "badge": "resposta enviada",
-          "backendLog": "retorno final enviado ao cliente pelo WhatsApp"
+          "text": "Entrega agendada para amanhã, das 14h às 18h. Se precisar alterar ou cancelar, é só chamar por aqui.",
+          "nodeId": "egress",
+          "edge": "data-egress",
+          "tool": "POST /v19/messages",
+          "status": "200 OK",
+          "latencyMs": 28,
+          "shortLabel": "200 OK · 28ms",
+          "detail": "Mensagem final entregue via Meta Cloud API."
         }
       ]
     }

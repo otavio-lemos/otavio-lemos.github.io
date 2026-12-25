@@ -1,49 +1,47 @@
 (function () {
   "use strict";
 
+  const EDGE_PILL_POS = {
+    "ingress-router": { x: 234, y: 69, w: 62 },
+    "router-policy": { x: 486, y: 69, w: 60 },
+    "router-egress": { x: 209, y: 138, w: 122 },
+    "policy-data": { x: 612, y: 135, w: 112 },
+    "data-egress": { x: 363, y: 207, w: 132 },
+    "data-handoff": { x: 534, y: 341, w: 124 },
+    "handoff-egress": { x: 189, y: 341, w: 126 },
+  };
+
   function mapStep(step) {
     if (!step) {
-      return { node: "channel", edge: "channel-orchestrator", reverse: false, badge: "" };
-    }
-    if (step.nodeId && step.edge) {
       return {
-        node: step.nodeId,
-        edge: step.edge,
-        reverse: Boolean(step.reverse),
-        badge: step.badge || "",
+        node: "ingress",
+        edge: "ingress-router",
+        tool: "POST /webhooks/whatsapp",
+        status: "200 OK",
+        latencyMs: 0,
+        shortLabel: "",
+        detail: "",
       };
     }
-    if (step.role === "customer") {
-      return {
-        node: "channel",
-        edge: "channel-orchestrator",
-        reverse: false,
-        badge: step.badge || "mensagem recebida",
-      };
-    }
-    if (step.role === "service") {
-      const node = step.nodeId || "response";
-      return {
-        node,
-        edge: node === "human" ? "decision-human" : node === "orchestrator" ? "channel-orchestrator" : "decision-response",
-        reverse: node === "orchestrator",
-        badge: step.badge || (node === "human" ? "transbordo humano" : "resposta enviada"),
-      };
-    }
-    const node = step.nodeId || "rules";
     return {
-      node,
-      edge:
-        node === "external"
-          ? "rules-external"
-          : node === "decision"
-          ? "external-decision"
-          : node === "human"
-          ? "decision-human"
-          : "orchestrator-rules",
-      reverse: false,
-      badge: step.badge || "",
+      node: step.nodeId || "ingress",
+      edge: step.edge || "ingress-router",
+      tool: step.tool || "",
+      status: step.status || "200 OK",
+      latencyMs: typeof step.latencyMs === "number" ? step.latencyMs : 0,
+      shortLabel: step.shortLabel || "",
+      detail: step.detail || "",
     };
+  }
+
+  function makeTraceId(scenarioId, loopCount) {
+    const seed = `${scenarioId}:${loopCount}`;
+    let hash = 2166136261;
+    for (let i = 0; i < seed.length; i++) {
+      hash ^= seed.charCodeAt(i);
+      hash = Math.imul(hash, 16777619);
+    }
+    return "tr_" + ((hash >>> 0) % 0xffff).toString(16).padStart(4, "0");
   }
 
   function createPlayer(scenario, options) {
@@ -72,8 +70,8 @@
     }
 
     function readDelay(step) {
-      if (step.role === "system") return 950;
-      return 900 + Math.min(step.text ? step.text.length : 0, 140) * 16;
+      if (step.role === "system") return 1050;
+      return 900 + Math.min(step.text ? step.text.length : 0, 140) * 15;
     }
 
     function scheduleNext() {
@@ -103,7 +101,7 @@
             timer = null;
             onTyping(false);
             if (!state.paused) runCurrent();
-          }, 850);
+          }, 800);
         }, delay);
       } else {
         timer = schedule(() => {
@@ -161,49 +159,54 @@
       };
     }
 
-    return {
-      start,
-      pause,
-      resume,
-      stop,
-      getSnapshot,
-    };
+    return { start, pause, resume, stop, getSnapshot };
   }
 
-  globalThis.JourneyEngine = { createPlayer, mapStep };
+  globalThis.JourneyEngine = { createPlayer, mapStep, makeTraceId };
 
   if (typeof document === "undefined") return;
 
   const NODE_DEFAULTS = {
-    channel: {
-      title: "WhatsApp / Canal",
-      body: "Webhook que recebe as mensagens do cliente e entrega as respostas do atendimento.",
+    ingress: {
+      title: "Webhook Ingress",
+      body: "Recebe eventos POST /webhooks/whatsapp da Meta Cloud API com assinatura HMAC e enfileira o payload.",
     },
-    orchestrator: {
-      title: "Orquestrador IA",
-      body: "Classifica a intenção, coleta contexto e dispara as validações necessárias.",
+    router: {
+      title: "Router & Guardrails",
+      body: "Classifica intenção (LLM/RAG), aplica mascaramento de PII e roteia para política ou resposta direta.",
     },
-    rules: {
-      title: "Regras / Validação",
-      body: "Aplica políticas de segurança, cadastro e limites antes de consultar sistemas.",
+    policy: {
+      title: "Policy & Auth",
+      body: "Aplica RBAC, validação LGPD, consentimento opt-in e rate limit antes de acessar sistemas de domínio.",
     },
-    external: {
-      title: "Sistema Externo",
-      body: "Integração via API ou webhook (agenda, laboratório, catálogo, estoque ou rastreio).",
+    data: {
+      title: "Domain Data Layer",
+      body: "Conector autenticado aos sistemas internos (LIS/PEP, ERP Estoque ou PDV/Orders/Redis).",
     },
-    decision: {
-      title: "Decisão",
-      body: "Avalia automaticamente o retorno da API/webhook e define o próximo passo.",
+    egress: {
+      title: "WhatsApp Outbound",
+      body: "Entrega a resposta validada via POST /v19/messages com rastreabilidade por trace_id.",
     },
-    response: {
-      title: "Resposta",
-      body: "Envia a confirmação ou orientação final ao cliente pelo WhatsApp.",
-    },
-    human: {
-      title: "Transbordo humano",
-      body: "Abre protocolo e encaminha o contexto para a equipe assumir quando necessário.",
+    handoff: {
+      title: "Queue: Human Desk",
+      body: "Enfileira ticket no AMQP com contexto estruturado, evidências mínimas e SLA da equipe.",
     },
   };
+
+  function statusClass(status) {
+    if (status === "masked_pii") return "is-pii";
+    if (status === "branch_taken" || status === "202 Queued") return "is-branch";
+    return "is-ok";
+  }
+
+  function formatTs(offsetMs) {
+    const d = new Date(Date.now() + (offsetMs || 0));
+    const hh = String(d.getHours()).padStart(2, "0");
+    const mm = String(d.getMinutes()).padStart(2, "0");
+    const ss = String(d.getSeconds()).padStart(2, "0");
+    const ms = String(d.getMilliseconds()).padStart(3, "0");
+    return `${hh}:${mm}:${ss}.${ms}`;
+  }
 
   function boot() {
     const lab = document.querySelector("[data-journey-lab]");
@@ -225,8 +228,16 @@
     const scenarioChipEl = lab.querySelector("[data-chat-scenario]");
     const messagesEl = lab.querySelector("[data-chat-messages]");
     const graphPanel = lab.querySelector(".jl-graph-panel");
+    const traceChipEl = lab.querySelector("[data-trace-chip]");
+    const layerTitleEl = lab.querySelector("[data-layer-title]");
+    const layerStackEl = lab.querySelector("[data-layer-stack]");
     const externalLabelEl = lab.querySelector("[data-external-label]");
+    const logSectorEl = lab.querySelector("[data-log-sector]");
+    const logListEl = lab.querySelector("[data-log-list]");
     const packetEl = lab.querySelector("[data-jl-packet]");
+    const edgePillEl = lab.querySelector("[data-edge-pill]");
+    const edgePillRect = edgePillEl ? edgePillEl.querySelector("rect") : null;
+    const edgePillText = edgePillEl ? edgePillEl.querySelector("[data-edge-pill-text]") : null;
     const popoverEl = lab.querySelector("[data-jl-popover]");
     const popTitleEl = lab.querySelector("[data-pop-title]");
     const popBodyEl = lab.querySelector("[data-pop-body]");
@@ -236,13 +247,19 @@
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     let activeSectorId = data.sectors[0].id;
     let activeScenario = data.scenarios[0];
+    let traceId = makeTraceId(activeScenario.id, 0);
     let player = null;
     let typingEl = null;
     let packetRaf = null;
     let pinnedBubble = null;
     let bubbleMeta = new Map();
     let nodeLogs = {};
+    let logEntries = [];
     let isVisible = false;
+
+    function getSector(id) {
+      return data.sectors.find((s) => s.id === id) || data.sectors[0];
+    }
 
     function clearPacket() {
       if (packetRaf !== null) {
@@ -255,19 +272,18 @@
       }
     }
 
-    function animatePacket(edgeId, reverse) {
+    function animatePacket(edgeId) {
       clearPacket();
       if (reducedMotion || !packetEl || !edgeId) return;
       const pathEl = lab.querySelector(`#edge-${edgeId}`);
       if (!pathEl || typeof pathEl.getTotalLength !== "function") return;
       const total = pathEl.getTotalLength();
       const start = performance.now();
-      const duration = 550;
+      const duration = 620;
 
       function frame(now) {
         const t = Math.min((now - start) / duration, 1);
-        const dist = reverse ? (1 - t) * total : t * total;
-        const pt = pathEl.getPointAtLength(dist);
+        const pt = pathEl.getPointAtLength(t * total);
         packetEl.setAttribute("cx", pt.x.toFixed(1));
         packetEl.setAttribute("cy", pt.y.toFixed(1));
         if (t < 1) {
@@ -288,9 +304,10 @@
     function openPopoverForNode(nodeEl) {
       if (!popoverEl || !graphPanel) return;
       const nodeId = nodeEl.dataset.node;
+      const sec = getSector(activeScenario.sector);
       const def = NODE_DEFAULTS[nodeId] || { title: nodeId, body: "" };
       popTitleEl.textContent =
-        nodeId === "external" ? activeScenario.externalSystem : def.title;
+        nodeId === "data" ? `${sec.dataLayer.title} (${sec.dataLayer.stack})` : def.title;
       popBodyEl.textContent = nodeLogs[nodeId] || def.body;
       popoverEl.hidden = false;
 
@@ -308,15 +325,82 @@
       popoverEl.style.top = `${top}px`;
     }
 
+    function renderLogs() {
+      if (!logListEl) return;
+      logListEl.innerHTML = "";
+      if (logEntries.length === 0) {
+        const empty = document.createElement("p");
+        empty.className = "jl-log-empty";
+        empty.textContent = "Aguardando eventos do webhook…";
+        logListEl.appendChild(empty);
+        return;
+      }
+      logEntries.forEach((entry, idx) => {
+        const row = document.createElement("div");
+        row.className = "jl-log-row" + (idx === logEntries.length - 1 ? " is-latest" : "");
+
+        const ts = document.createElement("span");
+        ts.className = "jl-log-ts";
+        ts.textContent = entry.ts;
+
+        const tr = document.createElement("span");
+        tr.className = "jl-log-trace";
+        tr.textContent = entry.traceId;
+
+        const tool = document.createElement("span");
+        tool.className = "jl-log-tool";
+        tool.textContent = entry.tool;
+
+        const status = document.createElement("span");
+        status.className = `jl-log-status ${statusClass(entry.status)}`;
+        status.textContent = entry.status;
+
+        const lat = document.createElement("span");
+        lat.className = "jl-log-lat";
+        lat.textContent = `${entry.latencyMs}ms`;
+
+        row.append(ts, tr, tool, status, lat);
+        logListEl.appendChild(row);
+      });
+      logListEl.scrollTop = logListEl.scrollHeight;
+    }
+
+    function pushLog(mapped, offsetMs) {
+      logEntries.push({
+        ts: formatTs(offsetMs),
+        traceId,
+        tool: mapped.tool,
+        status: mapped.status,
+        latencyMs: mapped.latencyMs,
+      });
+      if (logEntries.length > 5) logEntries = logEntries.slice(-5);
+      renderLogs();
+    }
+
     function resetGraph() {
       clearPacket();
       closePopover();
-      nodes.forEach((n) => {
-        n.classList.remove("is-active", "is-visited");
-        const badgeText = n.querySelector("[data-badge]");
-        if (badgeText) badgeText.textContent = "";
+      if (edgePillEl) edgePillEl.setAttribute("hidden", "");
+      nodes.forEach((n) => n.classList.remove("is-active", "is-visited"));
+      edges.forEach((e) => {
+        e.classList.remove("is-flowing");
+        e.setAttribute("marker-end", "url(#jl-arrow)");
       });
-      edges.forEach((e) => e.classList.remove("is-flowing", "is-reverse"));
+    }
+
+    function showEdgePill(edgeId, label) {
+      if (!edgePillEl || !edgePillRect || !edgePillText) return;
+      const pos = EDGE_PILL_POS[edgeId];
+      if (!pos || !label) {
+        edgePillEl.setAttribute("hidden", "");
+        return;
+      }
+      const width = Math.max(pos.w, Math.round(label.length * 6.2 + 16));
+      edgePillEl.setAttribute("transform", `translate(${pos.x}, ${pos.y})`);
+      edgePillRect.setAttribute("x", String(-width / 2));
+      edgePillRect.setAttribute("width", String(width));
+      edgePillText.textContent = label;
+      edgePillEl.removeAttribute("hidden");
     }
 
     function applyGraph(mapped) {
@@ -325,22 +409,19 @@
           n.classList.remove("is-active");
           n.classList.add("is-visited");
         }
-        const badgeText = n.querySelector("[data-badge]");
         if (n.dataset.node === mapped.node) {
           n.classList.add("is-active");
-          if (badgeText) badgeText.textContent = mapped.badge || "";
-        } else if (badgeText) {
-          badgeText.textContent = "";
         }
       });
 
       edges.forEach((e) => {
         const match = e.id === `edge-${mapped.edge}`;
         e.classList.toggle("is-flowing", match);
-        e.classList.toggle("is-reverse", match && Boolean(mapped.reverse));
+        e.setAttribute("marker-end", match ? "url(#jl-arrow-active)" : "url(#jl-arrow)");
       });
 
-      animatePacket(mapped.edge, mapped.reverse);
+      showEdgePill(mapped.edge, mapped.shortLabel);
+      animatePacket(mapped.edge);
     }
 
     function scrollMessages() {
@@ -412,16 +493,27 @@
       scrollMessages();
     }
 
+    function applySectorMetadata(scenario) {
+      const sec = getSector(scenario.sector);
+      if (layerTitleEl) layerTitleEl.textContent = sec.dataLayer.title;
+      if (layerStackEl) layerStackEl.textContent = sec.dataLayer.stack;
+      if (externalLabelEl) externalLabelEl.textContent = scenario.externalSystem;
+      if (logSectorEl) logSectorEl.textContent = `${sec.label.toUpperCase()} · LIVE`;
+    }
+
     function renderStaticScenario() {
       messagesEl.innerHTML = "";
       bubbleMeta.clear();
       nodeLogs = {};
+      logEntries = [];
       resetGraph();
+
       let lastMapped = null;
-      (activeScenario.steps || []).forEach((s) => {
+      (activeScenario.steps || []).forEach((s, i) => {
         const m = mapStep(s);
-        nodeLogs[m.node] = s.backendLog || s.text;
+        nodeLogs[m.node] = `${m.tool} (${m.status} · ${m.latencyMs}ms) — ${m.detail}`;
         appendBubble(s, m);
+        pushLog(m, i * 180);
         lastMapped = m;
         nodes.forEach((n) => {
           if (n.dataset.node === m.node) n.classList.add("is-visited");
@@ -435,14 +527,19 @@
       pinnedBubble = null;
       if (pausedEl) pausedEl.hidden = true;
       activeScenario = scenario;
+      traceId = makeTraceId(scenario.id, 0);
+
       avatarEl.textContent = scenario.brand.charAt(0);
       brandEl.textContent = scenario.brand;
       scenarioChipEl.textContent = `${scenario.number} · ${scenario.title}`;
-      externalLabelEl.textContent = scenario.externalSystem;
+      if (traceChipEl) traceChipEl.textContent = `trace · ${traceId}`;
+      applySectorMetadata(scenario);
 
       messagesEl.innerHTML = "";
       bubbleMeta.clear();
       nodeLogs = {};
+      logEntries = [];
+      renderLogs();
       resetGraph();
 
       if (reducedMotion) {
@@ -455,14 +552,19 @@
         onTyping: setTyping,
         onStep: (step) => {
           const mapped = mapStep(step);
-          nodeLogs[mapped.node] = step.backendLog || step.text;
+          nodeLogs[mapped.node] = `${mapped.tool} (${mapped.status} · ${mapped.latencyMs}ms) — ${mapped.detail}`;
           applyGraph(mapped);
+          pushLog(mapped, 0);
           appendBubble(step, mapped);
         },
-        onLoop: () => {
+        onLoop: (loopCount) => {
+          traceId = makeTraceId(scenario.id, loopCount);
+          if (traceChipEl) traceChipEl.textContent = `trace · ${traceId}`;
           messagesEl.innerHTML = "";
           bubbleMeta.clear();
           nodeLogs = {};
+          logEntries = [];
+          renderLogs();
           resetGraph();
         },
       });
