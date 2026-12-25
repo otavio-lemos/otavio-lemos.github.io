@@ -10,6 +10,8 @@ A página apresenta 12 jornadas fictícias, organizadas em três segmentos. Cada
 - **Autopeças:** compatibilidade; estoque e preço; pedido e entrega; troca ou garantia.
 - **Supermercados:** lista de compras; preço e oferta; item faltante ou substituição; agendamento da entrega.
 
+Cada jornada mantém a conversa em uma única linha do tempo e mostra, no ponto de decisão, dois caminhos alternativos conectados. Em cada caminho, ficam visíveis a resposta do atendimento, a ação ou consentimento do cliente e o desfecho: resolvido, adiado ou encaminhado. No celular, os caminhos são empilhados para leitura.
+
 Os cenários são qualitativos e foram escolhidos para demonstrar os fluxos solicitados. A consulta pública ao Reclame Aqui não permitiu validar uma frequência ou ranking de reclamações; a página não afirma que os exemplos são as maiores reclamações de cada setor.
 
 ## Estrutura

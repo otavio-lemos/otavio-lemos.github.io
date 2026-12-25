@@ -64,6 +64,9 @@ Foi localizada a página de busca do Reclame Aqui e sua indicação de uma API p
 - A conversa precisa se sustentar como um cenário completo: a mensagem do cliente inicia, o atendimento solicita ou informa, o cliente responde quando necessário, os sistemas consultam/validam e o atendimento confirma ou encaminha.
 - O cenário de exame mostra ambos os estados em sequência: ainda em processamento, depois disponível. A confirmação do endereço cadastrado e o consentimento precedem a notificação posterior.
 - As ações de sistema são etapas intercaladas na mesma cronologia, não um painel ao lado que aparenta representar outra conversa.
+- Cada uma das doze jornadas apresenta exatamente um ponto de decisão com dois caminhos conectados à linha do tempo. Cada caminho mostra a resposta do atendimento, a ação ou o consentimento do cliente e um desfecho explícito de resolução, adiamento ou transferência.
+- Os caminhos mantêm rótulos textuais e bordas distinguíveis sem depender só de cor; em telas estreitas, são empilhados sem rolagem horizontal.
+- O último evento do caminho principal informa uma resolução ou transferência com protocolo/próximo passo; não pode deixar uma pergunta do atendimento sem resposta.
 - Botões nativos iniciam e reiniciam a animação da jornada aberta. O destaque percorre a lista existente; não oculta mensagens essenciais nem altera a ordem textual.
 - Respeitar `prefers-reduced-motion`; manter todos os passos e estados concluídos visíveis. Sem JavaScript, a página continua legível e os exemplos podem ser abertos.
 - Em telas estreitas, as jornadas devem reflowar sem rolagem horizontal e os textos não podem depender apenas de cor.
@@ -82,3 +85,25 @@ Foi localizada a página de busca do Reclame Aqui e sua indicação de uma API p
 - Definir títulos curtos, nomes fictícios de estabelecimento e dados de demonstração sem PII.
 - Ajustar a densidade dos cartões para que os passos fiquem fáceis de percorrer em desktop e celular.
 - Usar rótulos claros para distinguir mensagens enviadas ao cliente de ações que ocorrem nos bastidores.
+
+## Correção após revisão da página publicada
+
+### Problema observado
+
+A versão publicada tinha doze cartões, mas vários exemplos pareciam roteiros genéricos e terminavam sem uma decisão concluída ou uma transferência com próximo passo claro. Uma lista linear também não mostrava visualmente o que acontece quando estoque, agenda, cobertura ou cadastro não confirmam o caminho principal. Isso não atende ao pedido de jornadas completas e desenhadas com a conversa do cliente no centro.
+
+### Abordagens consideradas e decisão
+
+1. **Apenas polir o texto dos cartões lineares:** alteração menor, mas continua escondendo condições e resultados alternativos.
+2. **Integrar decisões e caminhos alternativos à própria jornada (escolhida):** manter uma única sequência visual por cenário, com mensagens identificadas como Cliente/Atendimento, ações internas e nós de decisão que exibem caminhos como “confirmado” e “indisponível”. Cada caminho termina em uma resposta concreta, resolução ou transferência com protocolo e próximo passo. Não há um diagrama paralelo desconectado da conversa.
+3. **Manter conversa e fluxograma completos em painéis separados, sincronizados por animação:** mostra mais simultaneamente, mas recria o problema de o visitante precisar relacionar duas representações e aumenta a complexidade.
+
+A segunda abordagem corresponde ao pedido de mostrar cada fala, o que o atendimento faz em seguida e a resposta final sem perder o fluxo como uma única história. O HTML/CSS/JavaScript nativo continua sendo suficiente; os caminhos permanecem legíveis sem JavaScript.
+
+### Critérios para os 12 cenários
+
+- Cada jornada abre com uma mensagem concreta do cliente e alterna a fala, a ação de bastidor que ela provoca e a resposta seguinte.
+- Os pontos de decisão mostram tanto o caminho principal quanto a alternativa relevante. A sequência principal continua até uma solução; a alternativa também informa a resposta e o destino dela.
+- Nenhum atendimento termina apenas perguntando se deve agir. Quando uma pessoa precisa assumir, a conversa registra o consentimento, o protocolo ou a área responsável e informa o próximo passo esperado, sem inventar prazo não confirmado.
+- Cada setor continua com quatro jornadas: clínicas (consulta, exame, convênio e especialidade), autopeças (compatibilidade, estoque/preço, entrega e troca/garantia) e supermercados (lista de compras, preço/oferta, falta/substituição e entrega).
+- Os exemplos seguem identificados como fictícios. Não simulam uma consulta real nem afirmam que são as reclamações mais frequentes do Reclame Aqui sem dados verificáveis.
