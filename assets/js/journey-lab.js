@@ -406,7 +406,7 @@
     if (fallback) fallback.hidden = true;
     lab.hidden = false;
 
-    const sectorTabsEl = lab.querySelector("[data-sector-tabs]");
+    const sectorTabsEl = document.querySelector("[data-sector-tabs]");
     const chatCard = lab.querySelector(".jl-chat");
     const avatarEl = lab.querySelector("[data-chat-avatar]");
     const brandEl = lab.querySelector("[data-chat-brand]");
