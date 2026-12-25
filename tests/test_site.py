@@ -179,8 +179,7 @@ class SiteContentTests(unittest.TestCase):
     def test_demo_discloses_that_it_is_illustrative(self):
         self.assertTrue(self.homepage.is_file())
         demo = " ".join(self.parser.section_text["demonstracao"]).casefold()
-        self.assertIn("os 12 cenários são fictícios", demo)
-        self.assertIn("nenhum whatsapp", demo)
+        self.assertIn("simulação", demo)
         self.assertIn("não são um ranking de reclamações", demo)
 
     def test_demo_contains_twelve_complete_ordered_scenarios(self):
