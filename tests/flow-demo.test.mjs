@@ -90,6 +90,7 @@ function createFixture() {
   const start = new FakeButton();
   const reset = new FakeButton();
   const status = new FakeStatus();
+  status.textContent = "Todas as etapas estão visíveis. Inicie para acompanhar o fluxo.";
   const controls = new FakeControls();
   const root = {
     querySelectorAll(selector) {
@@ -111,21 +112,23 @@ function createFixture() {
 }
 
 function runPlayer(fixture, reducedMotion) {
+  const fixtures = Array.isArray(fixture) ? fixture : [fixture];
+  const scheduler = fixtures[0].scheduler;
   assert.ok(existsSync(scriptUrl), "flow demo script is missing");
   runInNewContext(readFileSync(scriptUrl, "utf-8"), {
     document: {
       querySelectorAll(selector) {
         assert.equal(selector, "[data-flow-demo]");
-        return [fixture.root];
+        return fixtures.map((item) => item.root);
       },
     },
     window: {
       matchMedia: () => ({ matches: reducedMotion }),
-      setTimeout: fixture.scheduler.schedule,
-      clearTimeout: fixture.scheduler.cancel,
+      setTimeout: scheduler.schedule,
+      clearTimeout: scheduler.cancel,
     },
-    setTimeout: fixture.scheduler.schedule,
-    clearTimeout: fixture.scheduler.cancel,
+    setTimeout: scheduler.schedule,
+    clearTimeout: scheduler.cancel,
   });
 }
 
@@ -147,6 +150,21 @@ test("playback advances one step at a time and reset cancels the pending step", 
   assert.equal(fixture.steps.some((step) => step.classList.contains("is-active")), false);
   assert.equal(fixture.reset.disabled, true);
   assert.match(fixture.status.textContent, /Todas as etapas estão visíveis/);
+});
+
+test("each journey plays independently when several are on the page", () => {
+  const first = createFixture();
+  const second = createFixture();
+  runPlayer([first, second], false);
+
+  first.start.click();
+  assert.equal(first.steps[0].classList.contains("is-active"), true);
+  assert.equal(second.steps.some((step) => step.classList.contains("is-active")), false);
+  assert.match(second.status.textContent, /Todas as etapas estão visíveis/);
+
+  second.start.click();
+  assert.equal(second.steps[0].classList.contains("is-active"), true);
+  assert.equal(first.steps[0].classList.contains("is-active"), true);
 });
 
 test("reduced motion completes the readable flow without scheduling animation", () => {

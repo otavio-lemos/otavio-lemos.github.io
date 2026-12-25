@@ -46,9 +46,19 @@ class SiteParser(HTMLParser):
                 "sector": self.current_sector,
                 "events": [],
                 "text": [],
+                "controls": set(),
             }
             self.scenarios.append(self.current_scenario)
             self.sectors[self.current_sector].append(self.current_scenario)
+        if self.current_scenario:
+            if "data-flow-controls" in attributes:
+                self.current_scenario["controls"].add("data-flow-controls")
+            if tag == "button":
+                for name in ("data-flow-start", "data-flow-reset"):
+                    if name in attributes:
+                        self.current_scenario["controls"].add(name)
+            if "data-flow-status" in attributes and attributes.get("aria-live") == "polite":
+                self.current_scenario["controls"].add("live-status")
         if tag == "li" and "data-flow-step" in attributes and self.current_scenario:
             self.current_event = {
                 "role": attributes.get("data-role"),
@@ -137,6 +147,19 @@ class SiteContentTests(unittest.TestCase):
             self.assertIn("service", roles, scenario["id"])
             self.assertIn("system", roles, scenario["id"])
 
+    def test_each_journey_has_its_own_playback_controls(self):
+        for scenario in self.parser.scenarios:
+            self.assertEqual(
+                scenario["controls"],
+                {
+                    "data-flow-controls",
+                    "data-flow-start",
+                    "data-flow-reset",
+                    "live-status",
+                },
+                scenario["id"],
+            )
+
     def test_exam_status_scenario_validates_registered_email_before_notice(self):
         scenario = next(
             (
@@ -148,10 +171,65 @@ class SiteContentTests(unittest.TestCase):
         )
         self.assertIsNotNone(scenario)
         content = " ".join(scenario["text"]).casefold()
+        event_text = [" ".join(event["text"]).casefold() for event in scenario["events"]]
+        pending_index = next(
+            (index for index, event in enumerate(event_text) if "em processamento" in event),
+            None,
+        )
+        ready_index = next(
+            (
+                index
+                for index, event in enumerate(scenario["events"])
+                if event["role"] == "system"
+                and "status" in event_text[index]
+                and "liberado" in event_text[index]
+            ),
+            None,
+        )
+        email_confirmation_index = next(
+            (
+                index
+                for index, event in enumerate(scenario["events"])
+                if event["role"] == "customer"
+                and "cadastro" in event_text[index]
+                and "e-mail" in event_text[index]
+                and "confirm" in event_text[index]
+            ),
+            None,
+        )
+        consent_index = next(
+            (
+                index
+                for index, event in enumerate(scenario["events"])
+                if event["role"] == "customer" and "autoriz" in event_text[index]
+            ),
+            None,
+        )
+        notice_index = next(
+            (
+                index
+                for index, event in enumerate(scenario["events"])
+                if event["role"] == "system"
+                and "aviso" in event_text[index]
+                and "e-mail" in event_text[index]
+                and "envia" in event_text[index]
+            ),
+            None,
+        )
+
+        self.assertIsNotNone(pending_index)
+        self.assertIsNotNone(ready_index)
+        self.assertIsNotNone(email_confirmation_index)
+        self.assertIsNotNone(consent_index)
+        self.assertIsNotNone(notice_index)
+        self.assertLess(pending_index, ready_index)
+        self.assertLess(email_confirmation_index, consent_index)
+        self.assertLess(consent_index, notice_index)
+        self.assertIn("previsão", content)
         self.assertIn("cadastro", content)
         self.assertRegex(content, r"e-?mail")
-        self.assertRegex(content, r"confirma|autoriza")
         self.assertIn("link seguro", content)
+        self.assertIn("não é incluído", event_text[ready_index])
 
     def test_page_does_not_collect_data_or_publish_phone_links(self):
         self.assertTrue(self.homepage.is_file())

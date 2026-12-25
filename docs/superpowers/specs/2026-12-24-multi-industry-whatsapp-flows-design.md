@@ -39,7 +39,7 @@ Foi localizada a página de busca do Reclame Aqui e sua indicação de uma API p
 ### Clínicas
 
 1. **Agendar ou confirmar consulta:** coletar apenas especialidade/unidade e preferências necessárias; oferecer horários retornados por uma agenda integrada; confirmar identidade na medida exigida pela política da clínica; reservar somente após confirmação explícita; encerrar com resumo e orientação administrativa aprovada. Sem horário ou com urgência/questão clínica, encaminhar à equipe humana.
-2. **Consultar a situação de exame:** localizar o pedido com os identificadores mínimos aprovados; consultar o status no sistema laboratorial; se ainda não estiver pronto, informar apenas a previsão oficial ou transferir para a equipe; se pronto, confirmar o e-mail já cadastrado de forma mascarada e validar com o cliente antes de solicitar envio. Nunca enviar laudo fictício ou expor resultado clínico na conversa.
+2. **Consultar a situação de exame:** localizar o pedido com os identificadores mínimos aprovados; consultar o status no sistema laboratorial; mostrar um exemplo ainda em processamento e informar apenas a previsão oficial; pedir que a pessoa confirme o e-mail já cadastrado de forma mascarada e autorize um aviso futuro; depois, mostrar a mudança posterior para disponível e o envio de uma notificação com link seguro. Nunca enviar laudo fictício ou expor resultado clínico na conversa.
 3. **Verificar cobertura de convênio:** pedir operadora, plano e procedimento/unidade; consultar fonte autorizada e atualizada; explicar que elegibilidade pode depender de autorização e confirmação da operadora; se inconclusivo/não coberto, oferecer análise humana ou alternativa particular aprovada, sem prometer cobertura.
 4. **Encontrar uma especialidade:** perguntar qual especialidade ou motivo administrativo da procura; consultar catálogo aprovado, unidades e disponibilidade; não inferir diagnóstico por IA; quando a descrição exigir julgamento clínico ou indicar urgência, interromper a triagem automatizada e orientar contato humano/serviço de emergência conforme protocolo aprovado.
 
@@ -62,6 +62,7 @@ Foi localizada a página de busca do Reclame Aqui e sua indicação de uma API p
 - Agrupar os exemplos em três segmentos claramente nomeados, cada um com quatro jornadas identificáveis.
 - Cada jornada é uma lista semântica única e linear, com papéis claramente rotulados: **Cliente**, **Atendimento** e **Nos bastidores**.
 - A conversa precisa se sustentar como um cenário completo: a mensagem do cliente inicia, o atendimento solicita ou informa, o cliente responde quando necessário, os sistemas consultam/validam e o atendimento confirma ou encaminha.
+- O cenário de exame mostra ambos os estados em sequência: ainda em processamento, depois disponível. A confirmação do endereço cadastrado e o consentimento precedem a notificação posterior.
 - As ações de sistema são etapas intercaladas na mesma cronologia, não um painel ao lado que aparenta representar outra conversa.
 - Botões nativos iniciam e reiniciam a animação da jornada aberta. O destaque percorre a lista existente; não oculta mensagens essenciais nem altera a ordem textual.
 - Respeitar `prefers-reduced-motion`; manter todos os passos e estados concluídos visíveis. Sem JavaScript, a página continua legível e os exemplos podem ser abertos.
