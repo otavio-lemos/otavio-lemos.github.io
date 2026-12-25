@@ -4,6 +4,7 @@ Site estático para apresentar uma proposta de evolução do atendimento com IA 
 
 ## Estrutura
 
+- `.gitignore`: evita publicar PDFs, arquivos de sistema do macOS e caches Python.
 - `index.html`: conteúdo da página.
 - `assets/css/styles.css`: apresentação visual e layouts responsivos.
 - `assets/js/flow-demo.js`: demonstração ilustrativa, executada somente quando a pessoa visitante inicia o fluxo.

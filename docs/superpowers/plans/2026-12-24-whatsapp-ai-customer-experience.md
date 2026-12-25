@@ -103,7 +103,7 @@ Esperado: proposta, demonstração, arquitetura, entregáveis e perfil permanece
 ### Task 3: Publicar o repositório GitHub Pages
 
 **Files:**
-- Track for commit: `index.html`, `README.md`, `assets/css/styles.css`, `assets/js/flow-demo.js`, `tests/test_site.py`, `tests/flow-demo.test.mjs`, `docs/superpowers/specs/2026-12-24-whatsapp-ai-customer-experience-design.md`, `docs/superpowers/plans/2026-12-24-whatsapp-ai-customer-experience.md`
+- Track for commit: `.gitignore`, `index.html`, `README.md`, `assets/css/styles.css`, `assets/js/flow-demo.js`, `tests/test_site.py`, `tests/flow-demo.test.mjs`, `docs/superpowers/specs/2026-12-24-whatsapp-ai-customer-experience-design.md`, `docs/superpowers/plans/2026-12-24-whatsapp-ai-customer-experience.md`
 - Modify: Git metadata only; do not add `OtavioLemos_EN-1809.pdf`, `.DS_Store`, or any unlisted file
 
 **Interfaces:**
