@@ -88,4 +88,4 @@
 - [x] **Step 1: Update README structure and limitations** to describe the three-sector, twelve-scenario showcase and note that live data/integrations and ranking claims are out of scope.
 - [x] **Step 2: Run full verification**: `python3 -m unittest discover -s tests`, `node --test tests/flow-demo.test.mjs`, `node --check assets/js/flow-demo.js`, and `git diff --check`.
 - [x] **Step 3: Inspect the diff** to ensure only the demo, related styling/tests/documentation, and new design/plan files changed. If BrowserOS neo is connected, verify desktop and 320px layouts; otherwise report that visual-browser verification was unavailable.
-- [ ] **Step 4: Commit the validated update on the feature branch.** Do not push to `main` or publish without explicit authorization; if authorization is absent, report that the live GitHub Pages site remains unchanged.
+- [x] **Step 4: Commit the validated update on the feature branch.** Do not push to `main` or publish without explicit authorization; if authorization is absent, report that the live GitHub Pages site remains unchanged.
