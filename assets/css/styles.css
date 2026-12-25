@@ -881,6 +881,107 @@ h2 span {
   text-underline-offset: 2px;
 }
 
+.flow-event-decision .flow-event-content {
+  width: min(100%, 900px);
+}
+
+.flow-decision-map {
+  margin-top: 13px;
+  padding-top: 11px;
+  border-top: 1px solid rgb(148 200 246 / 16%);
+}
+
+.flow-decision-label {
+  display: block;
+  color: var(--blue);
+  font-size: 9px;
+  font-weight: 750;
+  letter-spacing: 0.07em;
+  line-height: 1.5;
+}
+
+.flow-branch-list {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 17px;
+}
+
+.flow-branch-list::before,
+.flow-branch-list::after,
+.flow-branch::before {
+  position: absolute;
+  background: var(--line);
+  content: "";
+}
+
+.flow-branch-list::before {
+  top: -9px;
+  left: 25%;
+  width: 50%;
+  height: 1px;
+}
+
+.flow-branch-list::after {
+  top: -17px;
+  left: 50%;
+  width: 1px;
+  height: 8px;
+}
+
+.flow-branch {
+  position: relative;
+  min-width: 0;
+  padding: 11px 12px;
+  border: 1px solid rgb(255 255 255 / 11%);
+  border-radius: 7px;
+  background: rgb(9 17 18 / 58%);
+  overflow-wrap: anywhere;
+}
+
+.flow-branch::before {
+  top: -9px;
+  left: 50%;
+  width: 1px;
+  height: 9px;
+}
+
+.flow-branch[data-flow-outcome="resolved"] {
+  border-color: rgb(198 242 119 / 36%);
+}
+
+.flow-branch[data-flow-outcome="handoff"] {
+  border-color: rgb(148 200 246 / 36%);
+}
+
+.flow-branch[data-flow-outcome="deferred"] {
+  border-color: rgb(242 206 122 / 36%);
+}
+
+.flow-branch > strong {
+  display: block;
+  margin-bottom: 7px;
+  color: var(--text);
+  font-size: 9px;
+  font-weight: 750;
+  letter-spacing: 0.055em;
+  line-height: 1.5;
+}
+
+.flow-branch p {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.55;
+}
+
+.flow-branch p b {
+  color: var(--text);
+  font-size: 9px;
+  letter-spacing: 0.03em;
+}
+
 .flow-controls {
   display: flex;
   align-items: center;
@@ -1372,6 +1473,31 @@ h2 span {
     gap: 12px;
   }
 
+  .flow-branch-list {
+    grid-template-columns: 1fr;
+    gap: 8px;
+    padding-left: 14px;
+  }
+
+  .flow-branch-list::before {
+    top: 1px;
+    bottom: 1px;
+    left: 0;
+    width: 1px;
+    height: auto;
+  }
+
+  .flow-branch-list::after {
+    display: none;
+  }
+
+  .flow-branch::before {
+    top: 18px;
+    left: -15px;
+    width: 14px;
+    height: 1px;
+  }
+
   .architecture-flow {
     grid-template-columns: 1fr;
     gap: 8px;
@@ -1521,6 +1647,10 @@ h2 span {
 
   .flow-event p {
     font-size: 11px;
+  }
+
+  .flow-branch {
+    padding: 9px;
   }
 
   .flow-controls {

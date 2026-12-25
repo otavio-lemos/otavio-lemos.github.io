@@ -18,6 +18,7 @@ class SiteParser(HTMLParser):
         self.scenarios = []
         self.current_scenario = None
         self.current_event = None
+        self.current_branch = None
         self.forms = 0
         self.telephone_links = 0
         self.external_scripts = []
@@ -47,10 +48,20 @@ class SiteParser(HTMLParser):
                 "events": [],
                 "text": [],
                 "controls": set(),
+                "decision_count": 0,
+                "branches": [],
             }
             self.scenarios.append(self.current_scenario)
             self.sectors[self.current_sector].append(self.current_scenario)
         if self.current_scenario:
+            if "data-flow-decision" in attributes:
+                self.current_scenario["decision_count"] += 1
+            if "data-flow-branch" in attributes:
+                self.current_branch = {
+                    "outcome": attributes.get("data-flow-outcome"),
+                    "text": [],
+                }
+                self.current_scenario["branches"].append(self.current_branch)
             if "data-flow-controls" in attributes:
                 self.current_scenario["controls"].add("data-flow-controls")
             if tag == "button":
@@ -83,6 +94,8 @@ class SiteParser(HTMLParser):
                 self.external_scripts.append(source)
 
     def handle_endtag(self, tag):
+        if tag == "div" and self.current_branch:
+            self.current_branch = None
         if tag == "li":
             self.current_event = None
         if tag == "details" and self.current_scenario:
@@ -96,6 +109,8 @@ class SiteParser(HTMLParser):
             self.section_text[self.current_section].append(data)
         if self.current_scenario:
             self.current_scenario["text"].append(data)
+        if self.current_branch:
+            self.current_branch["text"].append(data)
         if self.current_event:
             self.current_event["text"].append(data)
 
@@ -160,6 +175,45 @@ class SiteContentTests(unittest.TestCase):
                 scenario["id"],
             )
 
+    def test_each_journey_has_complete_decision_outcomes_and_a_closed_main_path(self):
+        allowed_outcomes = {"resolved", "deferred", "handoff"}
+
+        for scenario in self.parser.scenarios:
+            self.assertEqual(scenario["decision_count"], 1, scenario["id"])
+            self.assertEqual(len(scenario["branches"]), 2, scenario["id"])
+            outcomes = {branch["outcome"] for branch in scenario["branches"]}
+            self.assertEqual(len(outcomes), 2, scenario["id"])
+            self.assertTrue(outcomes <= allowed_outcomes, scenario["id"])
+            self.assertTrue(outcomes & {"resolved", "handoff"}, scenario["id"])
+
+            for branch in scenario["branches"]:
+                text = " ".join(branch["text"]).upper()
+                for label in ("ATENDIMENTO:", "CLIENTE:", "DESFECHO:"):
+                    self.assertIn(label, text, scenario["id"])
+                self.assertFalse(text.rstrip().endswith("?"), scenario["id"])
+
+            final_event = scenario["events"][-1]
+            self.assertEqual(final_event["role"], "service", scenario["id"])
+            final_text = " ".join(final_event["text"]).strip()
+            self.assertNotIn("?", final_text, scenario["id"])
+            self.assertTrue(
+                any(
+                    outcome in final_text.casefold()
+                    for outcome in (
+                        "confirmad",
+                        "validada",
+                        "liberado",
+                        "protocolo",
+                        "registrada",
+                        "salva",
+                        "encerrado",
+                        "aplicou",
+                        "agendada",
+                    )
+                ),
+                scenario["id"],
+            )
+
     def test_exam_status_scenario_validates_registered_email_before_notice(self):
         scenario = next(
             (
@@ -183,6 +237,7 @@ class SiteContentTests(unittest.TestCase):
                 if event["role"] == "system"
                 and "status" in event_text[index]
                 and "liberado" in event_text[index]
+                and "atualização posterior" in event_text[index]
             ),
             None,
         )
@@ -213,6 +268,7 @@ class SiteContentTests(unittest.TestCase):
                 and "aviso" in event_text[index]
                 and "e-mail" in event_text[index]
                 and "envia" in event_text[index]
+                and "atualização posterior" in event_text[index]
             ),
             None,
         )
