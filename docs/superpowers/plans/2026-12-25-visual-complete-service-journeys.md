@@ -70,4 +70,11 @@
 - [x] **Step 1: Document** the integrated decision maps, fictional nature, source limitations, and how to run the tests.
 - [x] **Step 2: Run full verification:** `python3 -m unittest discover -s tests`, `node --test tests/flow-demo.test.mjs`, `node --check assets/js/flow-demo.js`, and `git diff --check`.
 - [x] **Step 3: Inspect the complete diff** and confirm only the twelve journeys, their styles/tests, and directly related documentation changed. BrowserOS neo was attempted, but its MCP endpoint at `127.0.0.1:9010` was unavailable; no rendered-browser verification is claimed.
-- [ ] **Step 4: Commit the documentation changes and push the verified update to `main` using the repository-documented GitHub CLI credential helper.** Confirm the Pages build is `built` and the served HTML contains 3 sectors and 12 scenarios.
+- [x] **Step 4: Commit the documentation changes and push the verified update to `main` using the repository-documented GitHub CLI credential helper.** Confirm the Pages build is `built` and the served HTML contains 3 sectors and 12 scenarios.
+
+### Publication verification
+
+- Commit `bafed0887094e869856292b8b2cd0e3284c654f5` was pushed to `main` with a fast-forward update.
+- GitHub Pages build `51715886291` completed successfully with status `built`.
+- The public HTML at `https://otavio-lemos.github.io/` contains 3 sectors, 12 scenarios, 12 decision maps, and 24 outcome branches.
+- BrowserOS neo could not connect to its MCP endpoint at `127.0.0.1:9010`; no rendered-browser verification is claimed.
