@@ -120,7 +120,7 @@ Manter o trabalho local na branch `feature/whatsapp-ai-customer-experience`. Adi
 
 - [ ] **Step 3: Criar e publicar o repositório**
 
-Executar `gh repo create otavio-lemos.github.io --public --remote=origin`, então `git push -u origin HEAD:main`. Publicar somente o conteúdo versionado no commit e confirmar que `origin` aponta para o repositório esperado e que o branch remoto é `main`.
+Executar `gh repo create otavio-lemos.github.io --public --source=. --remote=origin`, então `git push -u origin HEAD:main`. Publicar somente o conteúdo versionado no commit e confirmar que `origin` aponta para o repositório esperado e que o branch remoto é `main`.
 
 - [ ] **Step 4: Habilitar GitHub Pages na raiz de `main`**
 
