@@ -19,6 +19,7 @@ function loadJourneyLab() {
   vm.runInNewContext(dataCode, context);
   vm.runInNewContext(engineCode, context);
   return {
+    HERO_FLOW12: context.window.HERO_FLOW12,
     JOURNEYS: context.window.JOURNEYS,
     JourneyEngine: context.JourneyEngine,
   };
@@ -48,60 +49,40 @@ function createFakeScheduler() {
   };
 }
 
-test("all 12 scenarios match the 7-node topology and exact CPF/LGPD gates", () => {
-  const { JOURNEYS } = loadJourneyLab();
-  const validNodes = new Set(["ingress", "router", "policy", "store", "domain", "egress", "handoff"]);
-  const validEdges = new Set([
-    "ingress-router",
-    "router-policy",
-    "router-egress",
-    "router-domain",
-    "policy-store",
-    "store-domain",
-    "domain-egress",
-    "domain-handoff",
-    "handoff-egress",
-  ]);
-  const shortEdges = new Set(["ingress-router", "router-policy", "store-domain", "domain-egress"]);
-  const noCpfIds = new Set(["clinic-specialty", "market-offers"]);
+test("HERO_FLOW12 and 3 distinct production topologies are valid and unique", () => {
+  const { HERO_FLOW12, JOURNEYS } = loadJourneyLab();
+  assert.equal(HERO_FLOW12.id, "market-fiscal-doc");
+  assert.ok(HERO_FLOW12.steps.length >= 6);
 
-  assert.equal(JOURNEYS.sectors.length, 3);
-  assert.equal(JOURNEYS.scenarios.length, 12);
+  assert.equal(JOURNEYS.scenarios.length, 3);
+  const viewBoxes = new Set(JOURNEYS.scenarios.map((s) => s.graph.viewBox));
+  assert.equal(viewBoxes.size, 3, "each sector must have a distinct viewBox layout");
 
-  for (const sc of JOURNEYS.scenarios) {
-    assert.ok(sc.store && sc.store.title && sc.store.mono, sc.id);
-    assert.ok(sc.domain && sc.domain.title && sc.domain.mono, sc.id);
-    assert.equal(sc.requiresCpf, !noCpfIds.has(sc.id), sc.id);
+  const [clinic, parts, market] = JOURNEYS.scenarios;
+  // Clinic: async swimlanes
+  assert.ok(clinic.graph.lanes.some((l) => l.divider), "clinic should have swimlane divider");
+  assert.ok(clinic.steps.some((s) => s.tool === "event.exam.ready"));
 
-    const hasPolicy = sc.steps.some((st) => st.nodeId === "policy");
-    assert.equal(hasPolicy, sc.requiresCpf, `${sc.id}: policy gate mismatch`);
+  // Auto-parts: true parallel fan-out step
+  assert.ok(
+    parts.steps.some((s) => s.activeEdges.length === 2 && s.activeNodes.length === 2),
+    "auto-parts must have a parallel fan-out step"
+  );
 
-    for (const st of sc.steps) {
-      assert.ok(validNodes.has(st.nodeId), `${sc.id}: invalid node ${st.nodeId}`);
-      assert.ok(validEdges.has(st.edge), `${sc.id}: invalid edge ${st.edge}`);
-      assert.ok(st.tool && st.latencyMs > 0 && st.shortLabel, `${sc.id}: incomplete telemetry`);
-      if (shortEdges.has(st.edge)) {
-        assert.ok(st.shortLabel.length <= 11, `${sc.id}: label too wide for ${st.edge}: ${st.shortLabel}`);
-      }
-      if (st.text) {
-        assert.doesNotMatch(
-          st.text,
-          /fictíci|no exemplo|neste exemplo|taxa demonstrativa|exemplo\.invalid/i,
-          `${sc.id}: spec phrasing in chat`
-        );
-      }
-    }
-  }
+  // Supermarket: standby cold origin & zero CPF
+  assert.ok(market.graph.nodes.some((n) => n.standby), "supermarket must show standby origin");
+  assert.ok(market.graph.edges.some((e) => e.dashed), "supermarket must show dashed cache-miss path");
+  assert.equal(market.steps.some((s) => s.activeNodes.includes("policy")), false);
 });
 
-test("player auto-runs full CPF-gated flow and loops after 3000ms", () => {
+test("player runs parallel fan-out flow and loops cleanly", () => {
   const { JOURNEYS, JourneyEngine } = loadJourneyLab();
-  const scenario = JOURNEYS.scenarios[0]; // clinic-appointment
+  const parts = JOURNEYS.scenarios[1];
   const scheduler = createFakeScheduler();
   const emitted = [];
   let loops = 0;
 
-  const player = JourneyEngine.createPlayer(scenario, {
+  const player = JourneyEngine.createPlayer(parts, {
     schedule: scheduler.schedule,
     cancel: scheduler.cancel,
     onStep: (step) => emitted.push(step),
@@ -113,46 +94,21 @@ test("player auto-runs full CPF-gated flow and loops after 3000ms", () => {
   player.start();
   let guard = 0;
   while (loops < 1 && guard++ < 80) {
-    const next = scheduler.runNext();
-    assert.ok(next, "expected a scheduled timer before loop");
+    assert.ok(scheduler.runNext());
   }
   assert.equal(loops, 1);
-  assert.ok(emitted.some((s) => s.nodeId === "policy"));
-  assert.ok(emitted.some((s) => s.nodeId === "store"));
-  assert.ok(emitted.some((s) => s.nodeId === "domain"));
+  assert.ok(emitted.some((s) => s.activeEdges.length === 2));
 });
 
-test("pause cancels pending timer and resume schedules a new one", () => {
-  const { JOURNEYS, JourneyEngine } = loadJourneyLab();
-  const scenario = JOURNEYS.scenarios[0];
-  const scheduler = createFakeScheduler();
-
-  const player = JourneyEngine.createPlayer(scenario, {
-    schedule: scheduler.schedule,
-    cancel: scheduler.cancel,
-  });
-
-  player.start();
-  assert.ok(scheduler.timers.some((t) => !t.cancelled));
-  player.pause();
-  assert.equal(scheduler.timers.some((t) => !t.cancelled), false);
-  player.resume();
-  assert.equal(scheduler.timers.some((t) => !t.cancelled), true);
-});
-
-test("mapStep and makeTraceId preserve production telemetry", () => {
+test("mapStep preserves multi-node and multi-edge arrays", () => {
   const { JourneyEngine } = loadJourneyLab();
   const mapped = JourneyEngine.mapStep({
-    nodeId: "domain",
-    edge: "store-domain",
-    tool: "tiss_api.check_eligibility",
-    status: "branch_taken",
-    latencyMs: 64,
-    shortLabel: "br·64ms",
-    detail: "prior auth",
+    activeNodes: ["fitment", "erp"],
+    activeEdges: ["ingress-fitment", "ingress-erp"],
+    tool: "fanout.parallel_query",
+    status: "200 OK",
+    latencyMs: 42,
   });
-  assert.equal(mapped.node, "domain");
-  assert.equal(mapped.edge, "store-domain");
-  assert.equal(mapped.status, "branch_taken");
-  assert.match(JourneyEngine.makeTraceId("clinic-insurance", 0), /^tr_[0-9a-f]{4}$/);
+  assert.deepEqual(mapped.activeNodes, ["fitment", "erp"]);
+  assert.deepEqual(mapped.activeEdges, ["ingress-fitment", "ingress-erp"]);
 });

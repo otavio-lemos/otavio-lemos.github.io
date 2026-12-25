@@ -1,37 +1,39 @@
 (function () {
   "use strict";
 
-  const EDGE_PILL_POS = {
-    "ingress-router": { x: 234, y: 59, w: 66 },
-    "router-policy": { x: 500, y: 59, w: 66 },
-    "router-egress": { x: 210, y: 131, w: 120 },
-    "router-domain": { x: 390, y: 131, w: 108 },
-    "policy-store": { x: 636, y: 131, w: 108 },
-    "store-domain": { x: 506, y: 203, w: 66 },
-    "domain-egress": { x: 240, y: 203, w: 66 },
-    "domain-handoff": { x: 370, y: 278, w: 126 },
-    "handoff-egress": { x: 192, y: 353, w: 126 },
-  };
+  const SVG_NS = "http://www.w3.org/2000/svg";
 
   function mapStep(step) {
     if (!step) {
       return {
         node: "ingress",
-        edge: "ingress-router",
-        tool: "POST /webhooks/whatsapp",
+        edge: "",
+        activeNodes: [],
+        activeEdges: [],
+        tool: "",
         status: "200 OK",
         latencyMs: 0,
-        shortLabel: "",
         detail: "",
       };
     }
+    const activeNodes = Array.isArray(step.activeNodes)
+      ? step.activeNodes
+      : step.nodeId
+      ? [step.nodeId]
+      : [];
+    const activeEdges = Array.isArray(step.activeEdges)
+      ? step.activeEdges
+      : step.edge
+      ? [step.edge]
+      : [];
     return {
-      node: step.nodeId || "ingress",
-      edge: step.edge || "ingress-router",
+      node: activeNodes[0] || step.nodeId || "ingress",
+      edge: activeEdges[0] || step.edge || "",
+      activeNodes,
+      activeEdges,
       tool: step.tool || "",
       status: step.status || "200 OK",
       latencyMs: typeof step.latencyMs === "number" ? step.latencyMs : 0,
-      shortLabel: step.shortLabel || "",
       detail: step.detail || "",
     };
   }
@@ -72,7 +74,7 @@
     }
 
     function readDelay(step) {
-      if (step.role === "system") return 1050;
+      if (step.role === "system") return 1100;
       return 900 + Math.min(step.text ? step.text.length : 0, 140) * 15;
     }
 
@@ -168,36 +170,13 @@
 
   if (typeof document === "undefined") return;
 
-  const NODE_DEFAULTS = {
-    ingress: {
-      title: "Webhook Ingress",
-      body: "Recebe POST /webhooks/whatsapp da Meta Cloud API com assinatura HMAC e enfileira o payload.",
-    },
-    router: {
-      title: "Router & Guardrails",
-      body: "Classifica intenção (LLM/RAG), aplica mascaramento de PII e roteia para Policy & Auth ou catálogo público.",
-    },
-    policy: {
-      title: "Policy & Auth",
-      body: "Gate de CPF/identidade, LGPD, PII Mask, RBAC e rate limit antes de acessar dados sensíveis.",
-    },
-    store: {
-      title: "Data Store",
-      body: "PostgreSQL, Redis Cache ou Catalog Index para resolução de identidade, cache de preço e decodificação.",
-    },
-    domain: {
-      title: "Domain API",
-      body: "Integração específica do cenário (PEP/Agenda, LIS/Exames, TISS, ERP Estoque, Fitment, OMS, Returns ou Fiscal).",
-    },
-    egress: {
-      title: "WhatsApp Outbound",
-      body: "Entrega a resposta validada via POST /v19/messages com rastreabilidade por trace_id.",
-    },
-    handoff: {
-      title: "Queue: Human Desk",
-      body: "Enfileira ticket AMQP com contexto estruturado, evidências mínimas e SLA para a equipe.",
-    },
-  };
+  function el(tag, attrs) {
+    const node = document.createElementNS(SVG_NS, tag);
+    if (attrs) {
+      Object.entries(attrs).forEach(([k, v]) => node.setAttribute(k, String(v)));
+    }
+    return node;
+  }
 
   function statusClass(status) {
     if (status === "masked_pii") return "is-pii";
@@ -214,13 +193,11 @@
     return `${hh}:${mm}:${ss}.${ms}`;
   }
 
-  function bootHeroFlow12(data) {
+  function bootHeroFlow12() {
     const root = document.querySelector("[data-hero-flow12]");
-    if (!root || !data || !Array.isArray(data.scenarios)) return;
-    const scenario = data.scenarios.find((s) => s.id === "market-fiscal-doc");
-    if (!scenario) return;
+    const scenario = globalThis.HERO_FLOW12;
+    if (!root || !scenario) return;
 
-    const traceEl = root.querySelector("[data-hf-trace]");
     const messagesEl = root.querySelector("[data-hf-messages]");
     const logBarEl = root.querySelector("[data-hf-log]");
     const packetEl = root.querySelector("[data-hf-packet]");
@@ -233,8 +210,6 @@
     let packetRaf = null;
     let isVisible = false;
     let player = null;
-
-    if (traceEl) traceEl.textContent = `trace · ${traceId}`;
 
     function clearPacket() {
       if (packetRaf !== null) {
@@ -387,7 +362,6 @@
       },
       onLoop: (loopCount) => {
         traceId = makeTraceId(scenario.id, loopCount);
-        if (traceEl) traceEl.textContent = `trace · ${traceId}`;
         if (messagesEl) messagesEl.innerHTML = "";
         resetGraph();
       },
@@ -420,9 +394,10 @@
   }
 
   function boot() {
+    bootHeroFlow12();
+
     const lab = document.querySelector("[data-journey-lab]");
     const data = globalThis.JOURNEYS;
-    bootHeroFlow12(data);
     if (!lab || !data || !Array.isArray(data.scenarios) || data.scenarios.length === 0) {
       return;
     }
@@ -432,7 +407,6 @@
     lab.hidden = false;
 
     const sectorTabsEl = lab.querySelector("[data-sector-tabs]");
-    const scenarioListEl = lab.querySelector("[data-scenario-list]");
     const chatCard = lab.querySelector(".jl-chat");
     const avatarEl = lab.querySelector("[data-chat-avatar]");
     const brandEl = lab.querySelector("[data-chat-brand]");
@@ -440,77 +414,69 @@
     const scenarioChipEl = lab.querySelector("[data-chat-scenario]");
     const messagesEl = lab.querySelector("[data-chat-messages]");
     const graphPanel = lab.querySelector(".jl-graph-panel");
+    const svgEl = lab.querySelector("[data-jl-svg]");
     const traceChipEl = lab.querySelector("[data-trace-chip]");
-    const domainTitleEl = lab.querySelector("[data-domain-title]");
-    const domainMonoEl = lab.querySelector("[data-domain-mono]");
-    const domainSubEl = lab.querySelector("[data-domain-sub]");
-    const storeTitleEl = lab.querySelector("[data-store-title]");
-    const storeMonoEl = lab.querySelector("[data-store-mono]");
-    const storeSubEl = lab.querySelector("[data-store-sub]");
     const logSectorEl = lab.querySelector("[data-log-sector]");
     const logListEl = lab.querySelector("[data-log-list]");
-    const packetEl = lab.querySelector("[data-jl-packet]");
-    const edgePillEl = lab.querySelector("[data-edge-pill]");
-    const edgePillRect = edgePillEl ? edgePillEl.querySelector("rect") : null;
-    const edgePillText = edgePillEl ? edgePillEl.querySelector("[data-edge-pill-text]") : null;
     const popoverEl = lab.querySelector("[data-jl-popover]");
     const popTitleEl = lab.querySelector("[data-pop-title]");
     const popBodyEl = lab.querySelector("[data-pop-body]");
-    const nodes = Array.from(lab.querySelectorAll("[data-node]"));
-    const edges = Array.from(lab.querySelectorAll(".jl-edge"));
 
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const params = new URLSearchParams(window.location.search);
     const paramSector = params.get("sector");
-    const validSector = data.sectors.find((s) => s.id === paramSector);
-    let activeSectorId = validSector ? validSector.id : data.sectors[0].id;
     let activeScenario =
-      data.scenarios.find((s) => s.sector === activeSectorId) || data.scenarios[0];
+      data.scenarios.find((s) => s.id === paramSector) || data.scenarios[0];
     let traceId = makeTraceId(activeScenario.id, 0);
     let player = null;
     let typingEl = null;
     let packetRaf = null;
+    let packetLayer = null;
+    let nodeEls = [];
+    let edgeEls = [];
     let pinnedBubble = null;
     let bubbleMeta = new Map();
     let nodeLogs = {};
     let logEntries = [];
     let isVisible = false;
 
-    function getSector(id) {
-      return data.sectors.find((s) => s.id === id) || data.sectors[0];
-    }
-
-    function clearPacket() {
+    function clearPackets() {
       if (packetRaf !== null) {
         cancelAnimationFrame(packetRaf);
         packetRaf = null;
       }
-      if (packetEl) {
-        packetEl.setAttribute("cx", "-20");
-        packetEl.setAttribute("cy", "-20");
-      }
+      if (packetLayer) packetLayer.innerHTML = "";
     }
 
-    function animatePacket(edgeId) {
-      clearPacket();
-      if (reducedMotion || !packetEl || !edgeId) return;
-      const pathEl = lab.querySelector(`#edge-${edgeId}`);
-      if (!pathEl || typeof pathEl.getTotalLength !== "function") return;
-      const total = pathEl.getTotalLength();
+    function animatePackets(edgeIds) {
+      clearPackets();
+      if (reducedMotion || !packetLayer || !svgEl || !edgeIds.length) return;
+      const targets = edgeIds
+        .map((id) => svgEl.querySelector(`#dyn-edge-${id}`))
+        .filter((p) => p && typeof p.getTotalLength === "function");
+      if (!targets.length) return;
+
+      const items = targets.map((pathEl) => {
+        const dot = el("circle", { class: "jl-packet", r: "4", cx: "-20", cy: "-20" });
+        packetLayer.appendChild(dot);
+        return { pathEl, dot, total: pathEl.getTotalLength() };
+      });
+
       const start = performance.now();
-      const duration = 620;
+      const duration = 640;
 
       function frame(now) {
         const t = Math.min((now - start) / duration, 1);
-        const pt = pathEl.getPointAtLength(t * total);
-        packetEl.setAttribute("cx", pt.x.toFixed(1));
-        packetEl.setAttribute("cy", pt.y.toFixed(1));
+        items.forEach(({ pathEl, dot, total }) => {
+          const pt = pathEl.getPointAtLength(t * total);
+          dot.setAttribute("cx", pt.x.toFixed(1));
+          dot.setAttribute("cy", pt.y.toFixed(1));
+        });
         if (t < 1) {
           packetRaf = requestAnimationFrame(frame);
         } else {
           packetRaf = null;
-          packetEl.setAttribute("cx", "-20");
-          packetEl.setAttribute("cy", "-20");
+          packetLayer.innerHTML = "";
         }
       }
       packetRaf = requestAnimationFrame(frame);
@@ -520,18 +486,10 @@
       if (popoverEl) popoverEl.hidden = true;
     }
 
-    function openPopoverForNode(nodeEl) {
+    function openPopoverForNode(nodeEl, nodeDef) {
       if (!popoverEl || !graphPanel) return;
-      const nodeId = nodeEl.dataset.node;
-      const def = NODE_DEFAULTS[nodeId] || { title: nodeId, body: "" };
-      if (nodeId === "domain" && activeScenario.domain) {
-        popTitleEl.textContent = `${activeScenario.domain.title} (${activeScenario.domain.mono})`;
-      } else if (nodeId === "store" && activeScenario.store) {
-        popTitleEl.textContent = `${activeScenario.store.title} (${activeScenario.store.mono})`;
-      } else {
-        popTitleEl.textContent = def.title;
-      }
-      popBodyEl.textContent = nodeLogs[nodeId] || def.body;
+      popTitleEl.textContent = `${nodeDef.title} (${nodeDef.mono})`;
+      popBodyEl.textContent = nodeLogs[nodeDef.id] || nodeDef.sub;
       popoverEl.hidden = false;
 
       const panelRect = graphPanel.getBoundingClientRect();
@@ -548,6 +506,145 @@
       popoverEl.style.top = `${top}px`;
     }
 
+    function renderGraph(scenario) {
+      if (!svgEl) return;
+      clearPackets();
+      closePopover();
+      const g = scenario.graph;
+      svgEl.innerHTML = "";
+      svgEl.setAttribute("viewBox", g.viewBox);
+      svgEl.setAttribute("aria-label", `${scenario.label}: ${scenario.pattern}`);
+
+      const defs = el("defs");
+      const mIdle = el("marker", { id: "dyn-arrow", viewBox: "0 0 10 10", refX: "8", refY: "5", markerWidth: "6", markerHeight: "6", orient: "auto-start-reverse" });
+      mIdle.appendChild(el("path", { d: "M 1 1.5 L 8.5 5 L 1 8.5 z", fill: "#4f6667" }));
+      const mAct = el("marker", { id: "dyn-arrow-active", viewBox: "0 0 10 10", refX: "8", refY: "5", markerWidth: "6", markerHeight: "6", orient: "auto-start-reverse" });
+      mAct.appendChild(el("path", { d: "M 1 1.5 L 8.5 5 L 1 8.5 z", fill: "#c6f277" }));
+      defs.append(mIdle, mAct);
+      svgEl.appendChild(defs);
+
+      const [, , vbW] = g.viewBox.split(/\s+/).map(Number);
+
+      (g.lanes || []).forEach((lane) => {
+        if (lane.divider) {
+          svgEl.appendChild(el("line", { x1: "16", y1: lane.y, x2: vbW - 16, y2: lane.y, class: "jl-lane-div" }));
+        } else if (lane.text) {
+          const t = el("text", { x: "24", y: lane.y, class: "jl-lane-label" });
+          t.textContent = lane.text;
+          svgEl.appendChild(t);
+        }
+      });
+
+      (g.annotations || []).forEach((ann) => {
+        const t = el("text", { x: ann.x, y: ann.y, class: "jl-lane-label" });
+        t.textContent = ann.text;
+        svgEl.appendChild(t);
+      });
+
+      const edgesGroup = el("g", { class: "jl-edges" });
+      edgeEls = (g.edges || []).map((ed) => {
+        const path = el("path", {
+          id: `dyn-edge-${ed.id}`,
+          class: ed.dashed ? "jl-edge is-dashed" : "jl-edge",
+          d: ed.d,
+          "marker-end": "url(#dyn-arrow)",
+        });
+        edgesGroup.appendChild(path);
+        return path;
+      });
+      svgEl.appendChild(edgesGroup);
+
+      packetLayer = el("g", { "data-packet-layer": "" });
+      svgEl.appendChild(packetLayer);
+
+      const nodesGroup = el("g", { class: "jl-nodes" });
+      nodeEls = (g.nodes || []).map((nd) => {
+        const grp = el("g", {
+          class: nd.standby ? "jl-node is-standby" : "jl-node",
+          "data-node": nd.id,
+          transform: `translate(${nd.x}, ${nd.y})`,
+          tabindex: "0",
+          role: "button",
+          "aria-label": nd.title,
+        });
+        grp.appendChild(el("rect", { class: "jl-node-card", width: nd.w, height: nd.h, rx: "10" }));
+        grp.appendChild(el("line", { class: "jl-node-div", x1: "0", y1: "20", x2: nd.w, y2: "20" }));
+
+        const tag = el("text", { x: "10", y: "13.5", class: "jl-node-tag" });
+        tag.textContent = nd.tag;
+        const lat = el("text", { x: nd.w - 20, y: "13.5", "text-anchor": "end", class: "jl-node-lat", "data-node-lat": "" });
+        const led = el("circle", { class: "jl-led", cx: nd.w - 11, cy: "10.5", r: "2.8" });
+
+        const title = el("text", { x: "10", y: "37", class: "jl-node-title" });
+        title.textContent = nd.title;
+        const mono = el("text", { x: "10", y: "50", class: "jl-node-mono" });
+        mono.textContent = nd.mono;
+        const sub = el("text", { x: "10", y: "61", class: "jl-node-sub" });
+        sub.textContent = nd.sub;
+
+        grp.append(tag, lat, led, title, mono, sub);
+        (nd.ports || []).forEach(([px, py]) => {
+          grp.appendChild(el("circle", { class: "jl-port", cx: px, cy: py, r: "3.2" }));
+        });
+
+        grp.addEventListener("click", (e) => {
+          e.stopPropagation();
+          openPopoverForNode(grp, nd);
+        });
+        grp.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            openPopoverForNode(grp, nd);
+          }
+        });
+
+        nodesGroup.appendChild(grp);
+        return grp;
+      });
+      svgEl.appendChild(nodesGroup);
+    }
+
+    function resetGraphState() {
+      clearPackets();
+      closePopover();
+      nodeEls.forEach((n) => {
+        n.classList.remove("is-active", "is-visited");
+        const lat = n.querySelector("[data-node-lat]");
+        if (lat) lat.textContent = "";
+      });
+      edgeEls.forEach((e) => {
+        e.classList.remove("is-flowing");
+        e.setAttribute("marker-end", "url(#dyn-arrow)");
+      });
+    }
+
+    function applyGraph(mapped) {
+      const nodeSet = new Set(mapped.activeNodes);
+      const edgeSet = new Set(mapped.activeEdges.map((id) => `dyn-edge-${id}`));
+
+      nodeEls.forEach((n) => {
+        if (n.classList.contains("is-active")) {
+          n.classList.remove("is-active");
+          n.classList.add("is-visited");
+        }
+        const lat = n.querySelector("[data-node-lat]");
+        if (nodeSet.has(n.dataset.node)) {
+          n.classList.add("is-active");
+          if (lat) lat.textContent = mapped.latencyMs ? `${mapped.latencyMs}ms` : "";
+        } else if (lat) {
+          lat.textContent = "";
+        }
+      });
+
+      edgeEls.forEach((e) => {
+        const match = edgeSet.has(e.id);
+        e.classList.toggle("is-flowing", match);
+        e.setAttribute("marker-end", match ? "url(#dyn-arrow-active)" : "url(#dyn-arrow)");
+      });
+
+      animatePackets(mapped.activeEdges);
+    }
+
     function renderLogs() {
       if (!logListEl) return;
       logListEl.innerHTML = "";
@@ -561,27 +658,21 @@
       logEntries.forEach((entry, idx) => {
         const row = document.createElement("div");
         row.className = "jl-log-row" + (idx === logEntries.length - 1 ? " is-latest" : "");
-
         const ts = document.createElement("span");
         ts.className = "jl-log-ts";
         ts.textContent = entry.ts;
-
         const tr = document.createElement("span");
         tr.className = "jl-log-trace";
         tr.textContent = entry.traceId;
-
         const tool = document.createElement("span");
         tool.className = "jl-log-tool";
         tool.textContent = entry.tool;
-
         const status = document.createElement("span");
         status.className = `jl-log-status ${statusClass(entry.status)}`;
         status.textContent = entry.status;
-
         const lat = document.createElement("span");
         lat.className = "jl-log-lat";
         lat.textContent = `${entry.latencyMs}ms`;
-
         row.append(ts, tr, tool, status, lat);
         logListEl.appendChild(row);
       });
@@ -600,72 +691,6 @@
       renderLogs();
     }
 
-    function resetGraph() {
-      clearPacket();
-      closePopover();
-      if (edgePillEl) edgePillEl.setAttribute("hidden", "");
-      nodes.forEach((n) => {
-        n.classList.remove("is-active", "is-visited");
-        const lat = n.querySelector("[data-node-lat]");
-        if (lat) lat.textContent = "";
-      });
-      edges.forEach((e) => {
-        e.classList.remove("is-flowing");
-        e.setAttribute("marker-end", "url(#jl-arrow)");
-      });
-    }
-
-    function showEdgePill(edgeId, label) {
-      if (!edgePillEl || !edgePillRect || !edgePillText) return;
-      const pos = EDGE_PILL_POS[edgeId];
-      if (!pos || !label) {
-        edgePillEl.setAttribute("hidden", "");
-        return;
-      }
-      const isTight =
-        edgeId === "ingress-router" ||
-        edgeId === "router-policy" ||
-        edgeId === "store-domain" ||
-        edgeId === "domain-egress";
-      const width = isTight
-        ? Math.min(76, Math.max(pos.w, Math.round(label.length * 6 + 12)))
-        : Math.max(pos.w, Math.round(label.length * 6.2 + 16));
-      edgePillEl.setAttribute("transform", `translate(${pos.x}, ${pos.y})`);
-      edgePillRect.setAttribute("x", String(-width / 2));
-      edgePillRect.setAttribute("width", String(width));
-      edgePillText.textContent = label;
-      edgePillEl.removeAttribute("hidden");
-    }
-
-    function applyGraph(mapped) {
-      nodes.forEach((n) => {
-        if (n.classList.contains("is-active")) {
-          n.classList.remove("is-active");
-          n.classList.add("is-visited");
-        }
-        const lat = n.querySelector("[data-node-lat]");
-        if (n.dataset.node === mapped.node) {
-          n.classList.add("is-active");
-          if (lat) lat.textContent = mapped.latencyMs ? `${mapped.latencyMs}ms` : "";
-        } else if (lat) {
-          lat.textContent = "";
-        }
-      });
-
-      edges.forEach((e) => {
-        const match = e.id === `edge-${mapped.edge}`;
-        e.classList.toggle("is-flowing", match);
-        e.setAttribute("marker-end", match ? "url(#jl-arrow-active)" : "url(#jl-arrow)");
-      });
-
-      showEdgePill(mapped.edge, mapped.shortLabel);
-      animatePacket(mapped.edge);
-    }
-
-    function scrollMessages() {
-      messagesEl.scrollTop = messagesEl.scrollHeight;
-    }
-
     function setTyping(visible) {
       if (typingEl) {
         typingEl.remove();
@@ -680,7 +705,7 @@
         dots.innerHTML = "<i></i><i></i><i></i>";
         typingEl.appendChild(dots);
         messagesEl.appendChild(typingEl);
-        scrollMessages();
+        messagesEl.scrollTop = messagesEl.scrollHeight;
       }
     }
 
@@ -690,27 +715,19 @@
         pinnedBubble = null;
       }
       if (pausedEl) pausedEl.hidden = true;
-      if (player && isVisible && !reducedMotion) {
-        player.resume();
-      }
+      if (player && isVisible && !reducedMotion) player.resume();
     }
 
     function appendBubble(step, mapped) {
       if (step.role !== "customer" && step.role !== "service") return;
       const div = document.createElement("div");
-      div.className =
-        step.role === "customer"
-          ? "jl-bubble jl-bubble-customer"
-          : "jl-bubble jl-bubble-service";
-
+      div.className = step.role === "customer" ? "jl-bubble jl-bubble-customer" : "jl-bubble jl-bubble-service";
       const roleSpan = document.createElement("span");
       roleSpan.className = "jl-bubble-role";
       roleSpan.textContent = step.role === "customer" ? "CLIENTE" : "ATENDIMENTO";
-      div.appendChild(roleSpan);
-
       const p = document.createElement("p");
       p.textContent = step.text;
-      div.appendChild(p);
+      div.append(roleSpan, p);
 
       bubbleMeta.set(div, mapped);
       div.addEventListener("click", () => {
@@ -728,25 +745,7 @@
       });
 
       messagesEl.appendChild(div);
-      scrollMessages();
-    }
-
-    function applyScenarioNodes(scenario) {
-      const sec = getSector(scenario.sector);
-      if (scenario.domain) {
-        if (domainTitleEl) domainTitleEl.textContent = scenario.domain.title;
-        if (domainMonoEl) domainMonoEl.textContent = scenario.domain.mono;
-        if (domainSubEl) domainSubEl.textContent = scenario.domain.sub;
-      }
-      if (scenario.store) {
-        if (storeTitleEl) storeTitleEl.textContent = scenario.store.title;
-        if (storeMonoEl) storeMonoEl.textContent = scenario.store.mono;
-        if (storeSubEl) storeSubEl.textContent = scenario.store.sub;
-      }
-      if (logSectorEl) {
-        const gateLabel = scenario.requiresCpf ? "CPF/LGPD" : "SEM CPF";
-        logSectorEl.textContent = `${sec.label.toUpperCase()} · ${gateLabel}`;
-      }
+      messagesEl.scrollTop = messagesEl.scrollHeight;
     }
 
     function renderStaticScenario() {
@@ -754,17 +753,19 @@
       bubbleMeta.clear();
       nodeLogs = {};
       logEntries = [];
-      resetGraph();
+      resetGraphState();
 
       let lastMapped = null;
       (activeScenario.steps || []).forEach((s, i) => {
         const m = mapStep(s);
-        nodeLogs[m.node] = `${m.tool} (${m.status} · ${m.latencyMs}ms) — ${m.detail}`;
+        m.activeNodes.forEach((nid) => {
+          nodeLogs[nid] = `${m.tool} (${m.status} · ${m.latencyMs}ms) — ${m.detail}`;
+        });
         appendBubble(s, m);
         pushLog(m, i * 180);
         lastMapped = m;
-        nodes.forEach((n) => {
-          if (n.dataset.node === m.node) n.classList.add("is-visited");
+        nodeEls.forEach((n) => {
+          if (m.activeNodes.includes(n.dataset.node)) n.classList.add("is-visited");
         });
       });
       if (lastMapped) applyGraph(lastMapped);
@@ -779,16 +780,16 @@
 
       avatarEl.textContent = scenario.brand.charAt(0);
       brandEl.textContent = scenario.brand;
-      scenarioChipEl.textContent = `${scenario.number} · ${scenario.title}`;
+      scenarioChipEl.textContent = scenario.title;
       if (traceChipEl) traceChipEl.textContent = `trace · ${traceId}`;
-      applyScenarioNodes(scenario);
+      if (logSectorEl) logSectorEl.textContent = `${scenario.label.toUpperCase()} · ${scenario.gateBadge}`;
 
+      renderGraph(scenario);
       messagesEl.innerHTML = "";
       bubbleMeta.clear();
       nodeLogs = {};
       logEntries = [];
       renderLogs();
-      resetGraph();
 
       if (reducedMotion) {
         renderStaticScenario();
@@ -800,7 +801,9 @@
         onTyping: setTyping,
         onStep: (step) => {
           const mapped = mapStep(step);
-          nodeLogs[mapped.node] = `${mapped.tool} (${mapped.status} · ${mapped.latencyMs}ms) — ${mapped.detail}`;
+          mapped.activeNodes.forEach((nid) => {
+            nodeLogs[nid] = `${mapped.tool} (${mapped.status} · ${mapped.latencyMs}ms) — ${mapped.detail}`;
+          });
           applyGraph(mapped);
           pushLog(mapped, 0);
           appendBubble(step, mapped);
@@ -813,67 +816,42 @@
           nodeLogs = {};
           logEntries = [];
           renderLogs();
-          resetGraph();
+          resetGraphState();
         },
       });
 
-      if (isVisible) {
-        player.start();
-      }
+      if (isVisible) player.start();
     }
 
-    function renderScenarioCards() {
-      scenarioListEl.innerHTML = "";
-      const list = data.scenarios.filter((s) => s.sector === activeSectorId);
-      list.forEach((sc) => {
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "jl-scenario-card" + (sc.id === activeScenario.id ? " is-selected" : "");
-        const num = document.createElement("span");
-        num.className = "jl-sc-num";
-        num.textContent = sc.number;
-        const meta = document.createElement("span");
-        meta.className = "jl-sc-meta";
-        const strong = document.createElement("strong");
-        strong.textContent = sc.title;
-        const small = document.createElement("small");
-        small.textContent = sc.subtitle;
-        meta.append(strong, small);
-        btn.append(num, meta);
-        btn.addEventListener("click", () => {
-          loadScenario(sc);
-          renderScenarioCards();
-        });
-        scenarioListEl.appendChild(btn);
-      });
-    }
-
-    function renderSectorTabs() {
+    function renderTabs() {
       sectorTabsEl.innerHTML = "";
-      data.sectors.forEach((sec, idx) => {
+      data.scenarios.forEach((sc, idx) => {
         const btn = document.createElement("button");
         btn.type = "button";
         btn.role = "tab";
-        btn.className = "jl-sector-tab" + (sec.id === activeSectorId ? " is-selected" : "");
-        btn.setAttribute("aria-selected", sec.id === activeSectorId ? "true" : "false");
-        btn.tabIndex = sec.id === activeSectorId ? 0 : -1;
-        btn.textContent = `${sec.index} / ${sec.label}`;
+        btn.className = "jl-sector-tab" + (sc.id === activeScenario.id ? " is-selected" : "");
+        btn.setAttribute("aria-selected", sc.id === activeScenario.id ? "true" : "false");
+        btn.tabIndex = sc.id === activeScenario.id ? 0 : -1;
+
+        const top = document.createElement("span");
+        top.className = "jl-tab-title";
+        top.textContent = `${sc.index} / ${sc.label}`;
+        const sub = document.createElement("span");
+        sub.className = "jl-tab-pattern";
+        sub.textContent = sc.pattern;
+        btn.append(top, sub);
+
         btn.addEventListener("click", () => {
-          activeSectorId = sec.id;
-          const firstInSector = data.scenarios.find((s) => s.sector === sec.id);
-          renderSectorTabs();
-          if (firstInSector) {
-            loadScenario(firstInSector);
-            renderScenarioCards();
-          }
+          loadScenario(sc);
+          renderTabs();
         });
         btn.addEventListener("keydown", (e) => {
           if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
           e.preventDefault();
           const nextIdx =
             e.key === "ArrowRight"
-              ? (idx + 1) % data.sectors.length
-              : (idx - 1 + data.sectors.length) % data.sectors.length;
+              ? (idx + 1) % data.scenarios.length
+              : (idx - 1 + data.scenarios.length) % data.scenarios.length;
           const targetTab = sectorTabsEl.children[nextIdx];
           if (targetTab) {
             targetTab.click();
@@ -893,19 +871,6 @@
       });
     }
 
-    nodes.forEach((nodeEl) => {
-      nodeEl.addEventListener("click", (e) => {
-        e.stopPropagation();
-        openPopoverForNode(nodeEl);
-      });
-      nodeEl.addEventListener("keydown", (e) => {
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          openPopoverForNode(nodeEl);
-        }
-      });
-    });
-
     document.addEventListener("click", (e) => {
       if (popoverEl && !popoverEl.hidden && !popoverEl.contains(e.target)) {
         closePopover();
@@ -919,8 +884,7 @@
       }
     });
 
-    renderSectorTabs();
-    renderScenarioCards();
+    renderTabs();
     loadScenario(activeScenario);
 
     if ("IntersectionObserver" in window && !reducedMotion) {
@@ -930,11 +894,8 @@
             isVisible = entry.isIntersecting;
             if (!player) return;
             if (isVisible) {
-              if (player.getSnapshot().index === 0) {
-                player.start();
-              } else if (!pinnedBubble) {
-                player.resume();
-              }
+              if (player.getSnapshot().index === 0) player.start();
+              else if (!pinnedBubble) player.resume();
             } else {
               player.pause();
             }

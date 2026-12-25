@@ -9,9 +9,9 @@
     >
     <meta name="theme-color" content="#10191a">
     <title>Atendimento que evolui | Otavio Lemos</title>
-    <link rel="stylesheet" href="assets/css/styles.css?v=20261225-18">
-    <script src="assets/js/journeys-data.js?v=20261225-18" defer></script>
-    <script src="assets/js/journey-lab.js?v=20261225-18" defer></script>
+    <link rel="stylesheet" href="assets/css/styles.css?v=20261225-19">
+    <script src="assets/js/journeys-data.js?v=20261225-19" defer></script>
+    <script src="assets/js/journey-lab.js?v=20261225-19" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
@@ -225,8 +225,7 @@
 
           <div class="journey-lab" data-journey-lab hidden>
             <div class="jl-toolbar">
-              <div class="jl-sectors" role="tablist" aria-label="Setores das jornadas" data-sector-tabs></div>
-              <div class="jl-scenarios" data-scenario-list aria-label="Cenários do setor"></div>
+              <div class="jl-sectors" role="tablist" aria-label="Arquiteturas por setor" data-sector-tabs></div>
             </div>
 
             <div class="journey-split">
@@ -253,132 +252,7 @@
                 </div>
 
                 <div class="jl-svg-wrap">
-                  <svg class="jl-svg" viewBox="0 0 740 412" role="img" aria-label="Pipeline de 7 camadas: Webhook Ingress, Router & Guardrails, Policy & Auth, Data Store, Domain API, WhatsApp Outbound e Queue Human Desk">
-                    <defs>
-                      <marker id="jl-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-                        <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#4f6667" />
-                      </marker>
-                      <marker id="jl-arrow-active" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-                        <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#c6f277" />
-                      </marker>
-                    </defs>
-
-                    <g class="jl-edges">
-                      <path id="edge-ingress-router" class="jl-edge" d="M 192 59 L 276 59" marker-end="url(#jl-arrow)" />
-                      <path id="edge-router-policy" class="jl-edge" d="M 458 59 L 542 59" marker-end="url(#jl-arrow)" />
-                      <path id="edge-router-egress" class="jl-edge" d="M 322 94 L 322 123 Q 322 131 314 131 L 112 131 Q 104 131 104 139 L 104 162" marker-end="url(#jl-arrow)" />
-                      <path id="edge-router-domain" class="jl-edge" d="M 390 94 L 390 162" marker-end="url(#jl-arrow)" />
-                      <path id="edge-policy-store" class="jl-edge" d="M 636 94 L 636 162" marker-end="url(#jl-arrow)" />
-                      <path id="edge-store-domain" class="jl-edge" d="M 548 203 L 464 203" marker-end="url(#jl-arrow)" />
-                      <path id="edge-domain-egress" class="jl-edge" d="M 282 203 L 198 203" marker-end="url(#jl-arrow)" />
-                      <path id="edge-domain-handoff" class="jl-edge" d="M 370 238 L 370 312" marker-end="url(#jl-arrow)" />
-                      <path id="edge-handoff-egress" class="jl-edge" d="M 282 353 L 112 353 Q 104 353 104 345 L 104 244" marker-end="url(#jl-arrow)" />
-                    </g>
-
-                    <circle class="jl-packet" data-jl-packet r="4" cx="-20" cy="-20" aria-hidden="true" />
-
-                    <g class="jl-edge-pill" data-edge-pill hidden>
-                      <rect x="-36" y="-9" width="72" height="18" rx="9" />
-                      <text x="0" y="0" text-anchor="middle" dominant-baseline="central" data-edge-pill-text></text>
-                    </g>
-
-                    <g class="jl-nodes">
-                      <g class="jl-node" data-node="ingress" transform="translate(16, 24)" tabindex="0" role="button" aria-label="Webhook Ingress">
-                        <rect class="jl-node-card" width="176" height="70" rx="10" />
-                        <line class="jl-node-div" x1="0" y1="21" x2="176" y2="21" />
-                        <text x="10" y="14" class="jl-node-tag">INGRESS</text>
-                        <text x="156" y="14" text-anchor="end" class="jl-node-lat" data-node-lat></text>
-                        <circle class="jl-led" cx="165" cy="11" r="3" />
-                        <text x="10" y="38" class="jl-node-title">Webhook Ingress</text>
-                        <text x="10" y="52" class="jl-node-mono">POST /webhooks/whatsapp</text>
-                        <text x="10" y="64" class="jl-node-sub">Meta Cloud API</text>
-                        <circle class="jl-port" cx="176" cy="35" r="3.5" />
-                      </g>
-
-                      <g class="jl-node" data-node="router" transform="translate(282, 24)" tabindex="0" role="button" aria-label="Router & Guardrails">
-                        <rect class="jl-node-card" width="176" height="70" rx="10" />
-                        <line class="jl-node-div" x1="0" y1="21" x2="176" y2="21" />
-                        <text x="10" y="14" class="jl-node-tag">LLM / RAG</text>
-                        <text x="156" y="14" text-anchor="end" class="jl-node-lat" data-node-lat></text>
-                        <circle class="jl-led" cx="165" cy="11" r="3" />
-                        <text x="10" y="38" class="jl-node-title">Router &amp; Guardrails</text>
-                        <text x="10" y="52" class="jl-node-mono">Intent + PII Mask</text>
-                        <text x="10" y="64" class="jl-node-sub">Guardrails Engine</text>
-                        <circle class="jl-port" cx="0" cy="35" r="3.5" />
-                        <circle class="jl-port" cx="176" cy="35" r="3.5" />
-                        <circle class="jl-port" cx="40" cy="70" r="3.5" />
-                        <circle class="jl-port" cx="108" cy="70" r="3.5" />
-                      </g>
-
-                      <g class="jl-node" data-node="policy" transform="translate(548, 24)" tabindex="0" role="button" aria-label="Policy & Auth">
-                        <rect class="jl-node-card" width="176" height="70" rx="10" />
-                        <line class="jl-node-div" x1="0" y1="21" x2="176" y2="21" />
-                        <text x="10" y="14" class="jl-node-tag">SECURITY</text>
-                        <text x="156" y="14" text-anchor="end" class="jl-node-lat" data-node-lat></text>
-                        <circle class="jl-led" cx="165" cy="11" r="3" />
-                        <text x="10" y="38" class="jl-node-title">Policy &amp; Auth</text>
-                        <text x="10" y="52" class="jl-node-mono">CPF · LGPD · RBAC</text>
-                        <text x="10" y="64" class="jl-node-sub">PII Mask / Rate Limit</text>
-                        <circle class="jl-port" cx="0" cy="35" r="3.5" />
-                        <circle class="jl-port" cx="88" cy="70" r="3.5" />
-                      </g>
-
-                      <g class="jl-node" data-node="egress" transform="translate(16, 168)" tabindex="0" role="button" aria-label="WhatsApp Outbound">
-                        <rect class="jl-node-card" width="176" height="70" rx="10" />
-                        <line class="jl-node-div" x1="0" y1="21" x2="176" y2="21" />
-                        <text x="10" y="14" class="jl-node-tag">EGRESS</text>
-                        <text x="156" y="14" text-anchor="end" class="jl-node-lat" data-node-lat></text>
-                        <circle class="jl-led" cx="165" cy="11" r="3" />
-                        <text x="10" y="38" class="jl-node-title">WhatsApp Outbound</text>
-                        <text x="10" y="52" class="jl-node-mono">POST /v19/messages</text>
-                        <text x="10" y="64" class="jl-node-sub">Meta Cloud API</text>
-                        <circle class="jl-port" cx="88" cy="0" r="3.5" />
-                        <circle class="jl-port" cx="176" cy="35" r="3.5" />
-                        <circle class="jl-port" cx="88" cy="70" r="3.5" />
-                      </g>
-
-                      <g class="jl-node" data-node="domain" transform="translate(282, 168)" tabindex="0" role="button" aria-label="Domain API">
-                        <rect class="jl-node-card" width="176" height="70" rx="10" />
-                        <line class="jl-node-div" x1="0" y1="21" x2="176" y2="21" />
-                        <text x="10" y="14" class="jl-node-tag">DOMAIN API</text>
-                        <text x="156" y="14" text-anchor="end" class="jl-node-lat" data-node-lat></text>
-                        <circle class="jl-led" cx="165" cy="11" r="3" />
-                        <text x="10" y="38" class="jl-node-title" data-domain-title>PEP / Agenda API</text>
-                        <text x="10" y="52" class="jl-node-mono" data-domain-mono>POST /pep/slots</text>
-                        <text x="10" y="64" class="jl-node-sub" data-domain-sub>slot_available / no_slot</text>
-                        <circle class="jl-port" cx="108" cy="0" r="3.5" />
-                        <circle class="jl-port" cx="176" cy="35" r="3.5" />
-                        <circle class="jl-port" cx="0" cy="35" r="3.5" />
-                        <circle class="jl-port" cx="88" cy="70" r="3.5" />
-                      </g>
-
-                      <g class="jl-node" data-node="store" transform="translate(548, 168)" tabindex="0" role="button" aria-label="Data Store">
-                        <rect class="jl-node-card" width="176" height="70" rx="10" />
-                        <line class="jl-node-div" x1="0" y1="21" x2="176" y2="21" />
-                        <text x="10" y="14" class="jl-node-tag">DATA STORE</text>
-                        <text x="156" y="14" text-anchor="end" class="jl-node-lat" data-node-lat></text>
-                        <circle class="jl-led" cx="165" cy="11" r="3" />
-                        <text x="10" y="38" class="jl-node-title" data-store-title>PostgreSQL</text>
-                        <text x="10" y="52" class="jl-node-mono" data-store-mono>patients_db</text>
-                        <text x="10" y="64" class="jl-node-sub" data-store-sub>Identity &amp; Cache</text>
-                        <circle class="jl-port" cx="88" cy="0" r="3.5" />
-                        <circle class="jl-port" cx="0" cy="35" r="3.5" />
-                      </g>
-
-                      <g class="jl-node" data-node="handoff" transform="translate(282, 318)" tabindex="0" role="button" aria-label="Queue Human Desk">
-                        <rect class="jl-node-card" width="176" height="70" rx="10" />
-                        <line class="jl-node-div" x1="0" y1="21" x2="176" y2="21" />
-                        <text x="10" y="14" class="jl-node-tag">HANDOFF</text>
-                        <text x="156" y="14" text-anchor="end" class="jl-node-lat" data-node-lat></text>
-                        <circle class="jl-led" cx="165" cy="11" r="3" />
-                        <text x="10" y="38" class="jl-node-title">Queue: Human Desk</text>
-                        <text x="10" y="52" class="jl-node-mono">AMQP · Ticket Queue</text>
-                        <text x="10" y="64" class="jl-node-sub">Context + SLA</text>
-                        <circle class="jl-port" cx="88" cy="0" r="3.5" />
-                        <circle class="jl-port" cx="0" cy="35" r="3.5" />
-                      </g>
-                    </g>
-                  </svg>
+                  <svg class="jl-svg" data-jl-svg role="img" aria-label="Arquitetura viva do cenário"></svg>
                 </div>
 
                 <div class="jl-log-panel" aria-label="Log simulado de observabilidade">
