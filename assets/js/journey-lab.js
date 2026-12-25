@@ -214,9 +214,215 @@
     return `${hh}:${mm}:${ss}.${ms}`;
   }
 
+  function bootHeroFlow12(data) {
+    const root = document.querySelector("[data-hero-flow12]");
+    if (!root || !data || !Array.isArray(data.scenarios)) return;
+    const scenario = data.scenarios.find((s) => s.id === "market-fiscal-doc");
+    if (!scenario) return;
+
+    const traceEl = root.querySelector("[data-hf-trace]");
+    const messagesEl = root.querySelector("[data-hf-messages]");
+    const logBarEl = root.querySelector("[data-hf-log]");
+    const packetEl = root.querySelector("[data-hf-packet]");
+    const nodes = Array.from(root.querySelectorAll("[data-hf-node]"));
+    const edges = Array.from(root.querySelectorAll(".jl-edge"));
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    let traceId = makeTraceId(scenario.id, 0);
+    let typingEl = null;
+    let packetRaf = null;
+    let isVisible = false;
+    let player = null;
+
+    if (traceEl) traceEl.textContent = `trace · ${traceId}`;
+
+    function clearPacket() {
+      if (packetRaf !== null) {
+        cancelAnimationFrame(packetRaf);
+        packetRaf = null;
+      }
+      if (packetEl) {
+        packetEl.setAttribute("cx", "-20");
+        packetEl.setAttribute("cy", "-20");
+      }
+    }
+
+    function animatePacket(edgeId) {
+      clearPacket();
+      if (reducedMotion || !packetEl || !edgeId) return;
+      const pathEl = root.querySelector(`#hf-edge-${edgeId}`);
+      if (!pathEl || typeof pathEl.getTotalLength !== "function") return;
+      const total = pathEl.getTotalLength();
+      const start = performance.now();
+      const duration = 560;
+
+      function frame(now) {
+        const t = Math.min((now - start) / duration, 1);
+        const pt = pathEl.getPointAtLength(t * total);
+        packetEl.setAttribute("cx", pt.x.toFixed(1));
+        packetEl.setAttribute("cy", pt.y.toFixed(1));
+        if (t < 1) {
+          packetRaf = requestAnimationFrame(frame);
+        } else {
+          packetRaf = null;
+          packetEl.setAttribute("cx", "-20");
+          packetEl.setAttribute("cy", "-20");
+        }
+      }
+      packetRaf = requestAnimationFrame(frame);
+    }
+
+    function resetGraph() {
+      clearPacket();
+      nodes.forEach((n) => {
+        n.classList.remove("is-active", "is-visited");
+        const lat = n.querySelector("[data-hf-lat]");
+        if (lat) lat.textContent = "";
+      });
+      edges.forEach((e) => {
+        e.classList.remove("is-flowing");
+        e.setAttribute("marker-end", "url(#hf-arrow)");
+      });
+    }
+
+    function applyGraph(mapped) {
+      nodes.forEach((n) => {
+        if (n.classList.contains("is-active")) {
+          n.classList.remove("is-active");
+          n.classList.add("is-visited");
+        }
+        const lat = n.querySelector("[data-hf-lat]");
+        if (n.dataset.hfNode === mapped.node) {
+          n.classList.add("is-active");
+          if (lat) lat.textContent = mapped.latencyMs ? `${mapped.latencyMs}ms` : "";
+        } else if (lat) {
+          lat.textContent = "";
+        }
+      });
+
+      edges.forEach((e) => {
+        const match = e.id === `hf-edge-${mapped.edge}`;
+        e.classList.toggle("is-flowing", match);
+        e.setAttribute("marker-end", match ? "url(#hf-arrow-active)" : "url(#hf-arrow)");
+      });
+
+      animatePacket(mapped.edge);
+    }
+
+    function renderLogBar(mapped) {
+      if (!logBarEl) return;
+      logBarEl.innerHTML = "";
+      const tr = document.createElement("span");
+      tr.className = "jl-log-trace";
+      tr.textContent = traceId;
+      const tool = document.createElement("span");
+      tool.className = "jl-log-tool";
+      tool.textContent = mapped.tool;
+      const st = document.createElement("span");
+      st.className = `jl-log-status ${statusClass(mapped.status)}`;
+      st.textContent = mapped.status;
+      const lat = document.createElement("span");
+      lat.className = "jl-log-lat";
+      lat.textContent = `${mapped.latencyMs}ms`;
+      logBarEl.append(tr, tool, st, lat);
+    }
+
+    function setTyping(visible) {
+      if (typingEl) {
+        typingEl.remove();
+        typingEl = null;
+      }
+      if (visible && messagesEl) {
+        typingEl = document.createElement("div");
+        typingEl.className = "hf-bubble hf-bubble-service jl-typing";
+        const dots = document.createElement("span");
+        dots.className = "jl-dots";
+        dots.setAttribute("aria-label", "Digitando");
+        dots.innerHTML = "<i></i><i></i><i></i>";
+        typingEl.appendChild(dots);
+        messagesEl.appendChild(typingEl);
+        messagesEl.scrollTop = messagesEl.scrollHeight;
+      }
+    }
+
+    function appendBubble(step) {
+      if (!messagesEl || (step.role !== "customer" && step.role !== "service")) return;
+      const div = document.createElement("div");
+      div.className = step.role === "customer" ? "hf-bubble hf-bubble-customer" : "hf-bubble hf-bubble-service";
+      const roleSpan = document.createElement("span");
+      roleSpan.className = "hf-bubble-role";
+      roleSpan.textContent = step.role === "customer" ? "CLIENTE" : "ATENDIMENTO";
+      const p = document.createElement("p");
+      p.textContent = step.text;
+      div.append(roleSpan, p);
+      messagesEl.appendChild(div);
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+    }
+
+    if (reducedMotion) {
+      let lastMapped = null;
+      (scenario.steps || []).forEach((s) => {
+        const m = mapStep(s);
+        appendBubble(s);
+        lastMapped = m;
+        nodes.forEach((n) => {
+          if (n.dataset.hfNode === m.node) n.classList.add("is-visited");
+        });
+      });
+      if (lastMapped) {
+        applyGraph(lastMapped);
+        renderLogBar(lastMapped);
+      }
+      return;
+    }
+
+    player = createPlayer(scenario, {
+      reducedMotion,
+      onTyping: setTyping,
+      onStep: (step) => {
+        const mapped = mapStep(step);
+        applyGraph(mapped);
+        renderLogBar(mapped);
+        appendBubble(step);
+      },
+      onLoop: (loopCount) => {
+        traceId = makeTraceId(scenario.id, loopCount);
+        if (traceEl) traceEl.textContent = `trace · ${traceId}`;
+        if (messagesEl) messagesEl.innerHTML = "";
+        resetGraph();
+      },
+    });
+
+    root.addEventListener("mouseenter", () => player && player.pause());
+    root.addEventListener("mouseleave", () => player && isVisible && player.resume());
+
+    if ("IntersectionObserver" in window) {
+      const obs = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            isVisible = entry.isIntersecting;
+            if (!player) return;
+            if (isVisible) {
+              if (player.getSnapshot().index === 0) player.start();
+              else player.resume();
+            } else {
+              player.pause();
+            }
+          });
+        },
+        { threshold: 0.15 }
+      );
+      obs.observe(root);
+    } else {
+      isVisible = true;
+      player.start();
+    }
+  }
+
   function boot() {
     const lab = document.querySelector("[data-journey-lab]");
     const data = globalThis.JOURNEYS;
+    bootHeroFlow12(data);
     if (!lab || !data || !Array.isArray(data.scenarios) || data.scenarios.length === 0) {
       return;
     }
