@@ -120,7 +120,7 @@ Manter o trabalho local na branch `feature/whatsapp-ai-customer-experience`. Adi
 
 - [ ] **Step 3: Criar e publicar o repositório**
 
-Executar `gh repo create otavio-lemos.github.io --public --source=. --remote=origin`, então `git push -u origin HEAD:main`. Publicar somente o conteúdo versionado no commit e confirmar que `origin` aponta para o repositório esperado e que o branch remoto é `main`.
+Executar `gh repo create otavio-lemos.github.io --public --source=. --remote=origin`, então `git -c credential.helper= -c credential.helper='!gh auth git-credential' push -u origin HEAD:main`. O helper por comando força o uso da conta `otavio-lemos` ativa no GitHub CLI, sem alterar a configuração global do macOS. Publicar somente o conteúdo versionado no commit e confirmar que `origin` aponta para o repositório esperado e que o branch remoto é `main`.
 
 - [ ] **Step 4: Habilitar GitHub Pages na raiz de `main`**
 
