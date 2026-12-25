@@ -1,213 +1,282 @@
 (function () {
   "use strict";
 
+  function mapStep(step, phase) {
+    const inBranch = phase === "branch";
+    if (step.isDecision) {
+      return {
+        node: "decision",
+        edge: "external-decision",
+        reverse: false,
+        badge: "aguardando escolha",
+      };
+    }
+    if (step.role === "customer") {
+      return {
+        node: "channel",
+        edge: "channel-orchestrator",
+        reverse: false,
+        badge: "mensagem recebida",
+      };
+    }
+    if (step.role === "service" || step.role === "outcome") {
+      if (inBranch) {
+        if (step.branchOutcome === "handoff") {
+          return {
+            node: "human",
+            edge: "decision-human",
+            reverse: false,
+            badge: "transbordo",
+          };
+        }
+        return {
+          node: "response",
+          edge: "decision-response",
+          reverse: false,
+          badge: "resposta enviada",
+        };
+      }
+      return {
+        node: "orchestrator",
+        edge: "channel-orchestrator",
+        reverse: true,
+        badge: "resposta da IA",
+      };
+    }
+    // system
+    const node = step.nodeId === "external" ? "external" : "rules";
+    return {
+      node,
+      edge: node === "external" ? "rules-external" : "orchestrator-rules",
+      reverse: false,
+      badge: node === "external" ? "consultando" : "regra aplicada",
+    };
+  }
+
   function createPlayer(scenario, options) {
     const opts = options || {};
     const schedule = opts.schedule || ((fn, ms) => globalThis.setTimeout(fn, ms));
     const cancel = opts.cancel || ((id) => globalThis.clearTimeout(id));
     const onStep = opts.onStep || function () {};
-    const onDecision = opts.onDecision || function () {};
     const onTyping = opts.onTyping || function () {};
-    const onComplete = opts.onComplete || function () {};
-    const onStateChange = opts.onStateChange || function () {};
+    const onChoices = opts.onChoices || function () {};
+    const onChoiceMade = opts.onChoiceMade || function () {};
+    const onLoop = opts.onLoop || function () {};
     const reducedMotion = Boolean(opts.reducedMotion);
 
     const state = {
-      scenario,
-      queue: [...(scenario.steps || []), { ...scenario.decision, isDecision: true }],
+      queue: buildInitialQueue(),
       index: 0,
-      playing: false,
-      speed: 1,
+      paused: false,
       awaitingChoice: false,
-      branch: null,
-      done: false,
+      loopCount: 0,
+      branchIndex: null,
+      phase: "pre",
     };
 
     let timer = null;
+    let autoChoiceTimer = null;
 
-    function clearTimer() {
+    function buildInitialQueue() {
+      return [...(scenario.steps || []), { ...scenario.decision, isDecision: true }];
+    }
+
+    function clearTimers() {
       if (timer !== null) {
         cancel(timer);
         timer = null;
       }
+      if (autoChoiceTimer !== null) {
+        cancel(autoChoiceTimer);
+        autoChoiceTimer = null;
+      }
     }
 
-    function computeDelay(step) {
-      const base = 700 + Math.min(step.text ? step.text.length : 0, 140) * 18;
-      return Math.round(base / state.speed);
+    function stepDelay(step) {
+      return 700 + Math.min(step.text ? step.text.length : 0, 140) * 18;
     }
 
-    function emitStep(step) {
-      if (step.isDecision) {
-        state.awaitingChoice = true;
-        state.playing = false;
-        clearTimer();
-        onDecision(step, state.scenario.branches);
-        onStateChange(getSnapshot());
-        return;
-      }
-      onStep(step, state.index, state.queue.length);
-    }
-
-    function advance() {
-      if (state.awaitingChoice || state.done) return false;
-      if (state.index >= state.queue.length) {
-        state.done = true;
-        state.playing = false;
-        clearTimer();
-        onComplete();
-        onStateChange(getSnapshot());
-        return false;
-      }
-
-      const step = state.queue[state.index];
-      state.index += 1;
-      emitStep(step);
-
-      if (state.index >= state.queue.length && !state.awaitingChoice) {
-        state.done = true;
-        state.playing = false;
-        clearTimer();
-        onComplete();
-      }
-      onStateChange(getSnapshot());
-      return true;
+    function scheduleAutoChoice() {
+      if (autoChoiceTimer !== null) cancel(autoChoiceTimer);
+      autoChoiceTimer = schedule(() => {
+        autoChoiceTimer = null;
+        if (!state.paused && state.awaitingChoice) {
+          choose(state.loopCount % 2);
+        }
+      }, 4000);
     }
 
     function scheduleNext() {
-      clearTimer();
-      if (!state.playing || state.awaitingChoice || state.done) return;
+      if (state.paused || state.awaitingChoice) return;
       if (state.index >= state.queue.length) {
-        advance();
+        timer = schedule(() => {
+          timer = null;
+          if (state.paused) return;
+          state.loopCount += 1;
+          state.queue = buildInitialQueue();
+          state.index = 0;
+          state.branchIndex = null;
+          state.phase = "pre";
+          onLoop(state.loopCount);
+          runCurrent();
+        }, 2500);
         return;
       }
 
       const nextStep = state.queue[state.index];
-      const typingMs = !reducedMotion && nextStep.role === "service" ? Math.round(900 / state.speed) : 0;
-      const readMs = computeDelay(nextStep);
+      const delay = stepDelay(nextStep);
 
-      if (typingMs > 0) {
+      if (!reducedMotion && nextStep.role === "service") {
         onTyping(true);
         timer = schedule(() => {
+          timer = null;
           onTyping(false);
-          const progressed = advance();
-          if (progressed && state.playing && !state.awaitingChoice && !state.done) {
-            timer = schedule(scheduleNext, readMs);
-          }
-        }, typingMs);
+          if (!state.paused) runCurrent();
+        }, 900);
       } else {
         timer = schedule(() => {
-          const progressed = advance();
-          if (progressed && state.playing && !state.awaitingChoice && !state.done) {
-            scheduleNext();
-          }
-        }, readMs);
+          timer = null;
+          if (!state.paused) runCurrent();
+        }, delay);
       }
     }
 
-    function play() {
-      if (reducedMotion) {
-        state.playing = false;
-        onStateChange(getSnapshot());
+    function runCurrent() {
+      if (state.paused || state.awaitingChoice) return;
+      if (state.index >= state.queue.length) {
+        scheduleNext();
         return;
       }
-      if (state.awaitingChoice) return;
-      if (state.done) {
-        reset();
+
+      const step = state.queue[state.index];
+      state.index += 1;
+
+      if (step.isDecision) {
+        state.awaitingChoice = true;
+        onStep(step, "pre");
+        onChoices(scenario.branches || []);
+        scheduleAutoChoice();
+        return;
       }
-      state.playing = true;
-      onStateChange(getSnapshot());
-      if (state.index === 0) {
-        advance();
+
+      onStep(step, state.phase);
+      scheduleNext();
+    }
+
+    function start() {
+      clearTimers();
+      state.paused = false;
+      state.awaitingChoice = false;
+      state.queue = buildInitialQueue();
+      state.index = 0;
+      state.branchIndex = null;
+      state.phase = "pre";
+      if (!reducedMotion) {
+        runCurrent();
       }
-      if (state.playing && !state.awaitingChoice && !state.done) {
-        scheduleNext();
+    }
+
+    function choose(branchIndex) {
+      if (!state.awaitingChoice) return;
+      const branches = scenario.branches || [];
+      const chosen = branches[branchIndex];
+      if (!chosen) return;
+      if (autoChoiceTimer !== null) {
+        cancel(autoChoiceTimer);
+        autoChoiceTimer = null;
+      }
+      state.awaitingChoice = false;
+      state.branchIndex = branchIndex;
+      state.phase = "branch";
+      const tagged = (chosen.steps || []).map((s) => ({
+        ...s,
+        branchOutcome: chosen.outcome,
+      }));
+      state.queue = state.queue.concat(tagged);
+      onChoiceMade(branchIndex);
+      if (!reducedMotion && !state.paused) {
+        runCurrent();
       }
     }
 
     function pause() {
-      state.playing = false;
-      clearTimer();
+      state.paused = true;
+      clearTimers();
       onTyping(false);
-      onStateChange(getSnapshot());
     }
 
-    function togglePlay() {
-      if (state.playing) pause();
-      else play();
-    }
-
-    function next() {
-      clearTimer();
-      onTyping(false);
-      state.playing = false;
-      advance();
-    }
-
-    function chooseBranch(branchIndex) {
-      if (!state.awaitingChoice) return;
-      const chosen = state.scenario.branches[branchIndex];
-      if (!chosen) return;
-      state.branch = chosen;
-      state.awaitingChoice = false;
-      state.queue = state.queue.concat(chosen.steps || []);
-      if (!reducedMotion) {
-        state.playing = true;
-        onStateChange(getSnapshot());
-        advance();
-        if (state.playing && !state.done) {
-          scheduleNext();
-        }
+    function resume() {
+      if (!state.paused) return;
+      state.paused = false;
+      if (state.awaitingChoice) {
+        scheduleAutoChoice();
       } else {
-        onStateChange(getSnapshot());
-        advance();
+        scheduleNext();
       }
     }
 
-    function setSpeed(newSpeed) {
-      state.speed = newSpeed === 1.5 ? 1.5 : 1;
-      onStateChange(getSnapshot());
-    }
-
-    function reset() {
-      clearTimer();
-      onTyping(false);
-      state.queue = [...(scenario.steps || []), { ...scenario.decision, isDecision: true }];
-      state.index = 0;
-      state.playing = false;
+    function stop() {
+      state.paused = true;
       state.awaitingChoice = false;
-      state.branch = null;
-      state.done = false;
-      onStateChange(getSnapshot());
+      clearTimers();
+      onTyping(false);
     }
 
     function getSnapshot() {
       return {
         index: state.index,
         total: state.queue.length,
-        playing: state.playing,
-        speed: state.speed,
+        paused: state.paused,
         awaitingChoice: state.awaitingChoice,
-        branch: state.branch,
-        done: state.done,
+        loopCount: state.loopCount,
+        branchIndex: state.branchIndex,
       };
     }
 
     return {
-      play,
+      start,
+      choose,
       pause,
-      togglePlay,
-      next,
-      chooseBranch,
-      setSpeed,
-      reset,
+      resume,
+      stop,
       getSnapshot,
     };
   }
 
-  globalThis.JourneyEngine = { createPlayer };
+  globalThis.JourneyEngine = { createPlayer, mapStep };
 
   if (typeof document === "undefined") return;
+
+  const NODE_DEFAULTS = {
+    channel: {
+      title: "WhatsApp / Canal",
+      body: "Recebe as mensagens do cliente e entrega as respostas do atendimento.",
+    },
+    orchestrator: {
+      title: "Orquestrador IA",
+      body: "Classifica a intenção e decide o próximo passo com base nas regras aprovadas.",
+    },
+    rules: {
+      title: "Regras / Validação",
+      body: "Aplica limites de segurança, cadastro e políticas antes de consultar sistemas.",
+    },
+    external: {
+      title: "Sistema Externo",
+      body: "Consulta agenda, catálogo, estoque ou rastreio conforme autorização.",
+    },
+    decision: {
+      title: "Decisão",
+      body: "Avalia o retorno do sistema e direciona para o caminho adequado.",
+    },
+    response: {
+      title: "Resposta",
+      body: "Envia a confirmação ou orientação final ao cliente pelo WhatsApp.",
+    },
+    human: {
+      title: "Transbordo humano",
+      body: "Encaminha o histórico para a equipe assumir quando necessário.",
+    },
+  };
 
   function boot() {
     const lab = document.querySelector("[data-journey-lab]");
@@ -222,19 +291,19 @@
 
     const sectorTabsEl = lab.querySelector("[data-sector-tabs]");
     const scenarioListEl = lab.querySelector("[data-scenario-list]");
+    const chatCard = lab.querySelector(".jl-chat");
     const avatarEl = lab.querySelector("[data-chat-avatar]");
     const brandEl = lab.querySelector("[data-chat-brand]");
+    const pausedEl = lab.querySelector("[data-jl-paused]");
     const scenarioChipEl = lab.querySelector("[data-chat-scenario]");
     const messagesEl = lab.querySelector("[data-chat-messages]");
     const choicesEl = lab.querySelector("[data-chat-choices]");
-    const playBtn = lab.querySelector("[data-jl-play]");
-    const nextBtn = lab.querySelector("[data-jl-next]");
-    const resetBtn = lab.querySelector("[data-jl-reset]");
-    const speedBtn = lab.querySelector("[data-jl-speed]");
-    const statusEl = lab.querySelector("[data-jl-status]");
+    const graphPanel = lab.querySelector(".jl-graph-panel");
     const externalLabelEl = lab.querySelector("[data-external-label]");
-    const backstageEl = lab.querySelector("[data-backstage]");
     const packetEl = lab.querySelector("[data-jl-packet]");
+    const popoverEl = lab.querySelector("[data-jl-popover]");
+    const popTitleEl = lab.querySelector("[data-pop-title]");
+    const popBodyEl = lab.querySelector("[data-pop-body]");
     const nodes = Array.from(lab.querySelectorAll("[data-node]"));
     const edges = Array.from(lab.querySelectorAll(".jl-edge"));
 
@@ -244,8 +313,10 @@
     let player = null;
     let typingEl = null;
     let packetRaf = null;
-    let logs = [];
-    let hasAutoStarted = false;
+    let pinnedBubble = null;
+    let bubbleMeta = new Map();
+    let nodeLogs = {};
+    let isVisible = false;
 
     function clearPacket() {
       if (packetRaf !== null) {
@@ -258,7 +329,7 @@
       }
     }
 
-    function animatePacket(edgeId) {
+    function animatePacket(edgeId, reverse) {
       clearPacket();
       if (reducedMotion || !packetEl || !edgeId) return;
       const pathEl = lab.querySelector(`#edge-${edgeId}`);
@@ -269,7 +340,8 @@
 
       function frame(now) {
         const t = Math.min((now - start) / duration, 1);
-        const pt = pathEl.getPointAtLength(t * total);
+        const dist = reverse ? (1 - t) * total : t * total;
+        const pt = pathEl.getPointAtLength(dist);
         packetEl.setAttribute("cx", pt.x.toFixed(1));
         packetEl.setAttribute("cy", pt.y.toFixed(1));
         if (t < 1) {
@@ -283,45 +355,66 @@
       packetRaf = requestAnimationFrame(frame);
     }
 
-    function resetGraph() {
-      clearPacket();
-      nodes.forEach((n) => n.classList.remove("is-active", "is-visited"));
-      edges.forEach((e) => e.classList.remove("is-flowing"));
+    function closePopover() {
+      if (popoverEl) popoverEl.hidden = true;
     }
 
-    function highlightGraph(nodeId, edgeId) {
+    function openPopoverForNode(nodeEl) {
+      if (!popoverEl || !graphPanel) return;
+      const nodeId = nodeEl.dataset.node;
+      const def = NODE_DEFAULTS[nodeId] || { title: nodeId, body: "" };
+      popTitleEl.textContent =
+        nodeId === "external" ? activeScenario.externalSystem : def.title;
+      popBodyEl.textContent = nodeLogs[nodeId] || def.body;
+      popoverEl.hidden = false;
+
+      const panelRect = graphPanel.getBoundingClientRect();
+      const nodeRect = nodeEl.getBoundingClientRect();
+      const popRect = popoverEl.getBoundingClientRect();
+
+      let left = nodeRect.left - panelRect.left + nodeRect.width / 2 - popRect.width / 2;
+      left = Math.max(12, Math.min(left, panelRect.width - popRect.width - 12));
+      let top = nodeRect.bottom - panelRect.top + 8;
+      if (top + popRect.height > panelRect.height - 12) {
+        top = Math.max(12, nodeRect.top - panelRect.top - popRect.height - 8);
+      }
+      popoverEl.style.left = `${left}px`;
+      popoverEl.style.top = `${top}px`;
+    }
+
+    function resetGraph() {
+      clearPacket();
+      closePopover();
+      nodes.forEach((n) => {
+        n.classList.remove("is-active", "is-visited");
+        const badgeText = n.querySelector("[data-badge]");
+        if (badgeText) badgeText.textContent = "";
+      });
+      edges.forEach((e) => e.classList.remove("is-flowing", "is-reverse"));
+    }
+
+    function applyGraph(mapped) {
       nodes.forEach((n) => {
         if (n.classList.contains("is-active")) {
           n.classList.remove("is-active");
           n.classList.add("is-visited");
         }
-        if (n.dataset.node === nodeId) {
+        const badgeText = n.querySelector("[data-badge]");
+        if (n.dataset.node === mapped.node) {
           n.classList.add("is-active");
+          if (badgeText) badgeText.textContent = mapped.badge || "";
+        } else if (badgeText) {
+          badgeText.textContent = "";
         }
       });
-      edges.forEach((e) => {
-        e.classList.toggle("is-flowing", e.id === `edge-${edgeId}`);
-      });
-      animatePacket(edgeId);
-    }
 
-    function pushLog(text) {
-      const now = new Date();
-      const ts = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}:${String(now.getSeconds()).padStart(2, "0")}`;
-      logs.push({ ts, text });
-      if (logs.length > 4) logs = logs.slice(-4);
-      backstageEl.innerHTML = "";
-      logs.forEach((entry) => {
-        const p = document.createElement("p");
-        p.className = "jl-log-line";
-        const timeSpan = document.createElement("span");
-        timeSpan.className = "jl-log-ts";
-        timeSpan.textContent = entry.ts;
-        const msgSpan = document.createElement("span");
-        msgSpan.textContent = entry.text;
-        p.append(timeSpan, msgSpan);
-        backstageEl.appendChild(p);
+      edges.forEach((e) => {
+        const match = e.id === `edge-${mapped.edge}`;
+        e.classList.toggle("is-flowing", match);
+        e.classList.toggle("is-reverse", match && Boolean(mapped.reverse));
       });
+
+      animatePacket(mapped.edge, mapped.reverse);
     }
 
     function scrollMessages() {
@@ -336,37 +429,58 @@
       if (visible) {
         typingEl = document.createElement("div");
         typingEl.className = "jl-bubble jl-bubble-service jl-typing";
-        typingEl.innerHTML = '<span class="jl-dots" aria-label="Digitando"><i></i><i></i><i></i></span>';
+        const dots = document.createElement("span");
+        dots.className = "jl-dots";
+        dots.setAttribute("aria-label", "Digitando");
+        dots.innerHTML = "<i></i><i></i><i></i>";
+        typingEl.appendChild(dots);
         messagesEl.appendChild(typingEl);
         scrollMessages();
       }
     }
 
-    function appendBubble(step) {
-      const div = document.createElement("div");
-      if (step.role === "customer") {
-        div.className = "jl-bubble jl-bubble-customer";
-      } else if (step.role === "service") {
-        div.className = "jl-bubble jl-bubble-service";
-      } else {
-        div.className = "jl-bubble jl-bubble-system";
+    function unpin() {
+      if (pinnedBubble) {
+        pinnedBubble.classList.remove("is-inspected");
+        pinnedBubble = null;
       }
+      if (pausedEl) pausedEl.hidden = true;
+      if (player && isVisible && !reducedMotion) {
+        player.resume();
+      }
+    }
+
+    function appendBubble(step, mapped) {
+      if (step.role !== "customer" && step.role !== "service") return;
+      const div = document.createElement("div");
+      div.className =
+        step.role === "customer"
+          ? "jl-bubble jl-bubble-customer"
+          : "jl-bubble jl-bubble-service";
 
       const roleSpan = document.createElement("span");
       roleSpan.className = "jl-bubble-role";
-      roleSpan.textContent = step.label || (step.role === "customer" ? "CLIENTE" : "ATENDIMENTO");
+      roleSpan.textContent = step.role === "customer" ? "CLIENTE" : "ATENDIMENTO";
       div.appendChild(roleSpan);
-
-      if (step.role === "outcome") {
-        const badge = document.createElement("span");
-        badge.className = `jl-outcome-badge jl-outcome-${step.outcome || "resolved"}`;
-        badge.textContent = step.outcome === "handoff" ? "TRANSBORDO HUMANO" : "RESOLVIDO";
-        div.appendChild(badge);
-      }
 
       const p = document.createElement("p");
       p.textContent = step.text;
       div.appendChild(p);
+
+      bubbleMeta.set(div, mapped);
+      div.addEventListener("click", () => {
+        if (pinnedBubble === div) {
+          unpin();
+          return;
+        }
+        if (pinnedBubble) pinnedBubble.classList.remove("is-inspected");
+        pinnedBubble = div;
+        div.classList.add("is-inspected");
+        if (pausedEl) pausedEl.hidden = false;
+        if (player) player.pause();
+        const meta = bubbleMeta.get(div);
+        if (meta) applyGraph(meta);
+      });
 
       messagesEl.appendChild(div);
       scrollMessages();
@@ -387,9 +501,11 @@
         btn.className = "jl-choice-btn";
         btn.textContent = branch.label;
         btn.addEventListener("click", () => {
-          choicesEl.hidden = true;
-          choicesEl.innerHTML = "";
-          player.chooseBranch(idx);
+          if (reducedMotion) {
+            renderStaticScenario(idx);
+            return;
+          }
+          if (player) player.choose(idx);
         });
         btnWrap.appendChild(btn);
       });
@@ -397,32 +513,43 @@
       choicesEl.hidden = false;
     }
 
-    function updateControls(snap) {
-      playBtn.innerHTML = snap.playing
-        ? '<span aria-hidden="true">❚❚</span> Pausar'
-        : '<span aria-hidden="true">▶</span> ' + (snap.index > 0 && !snap.done ? "Continuar" : "Iniciar");
-      playBtn.disabled = snap.awaitingChoice;
-      nextBtn.disabled = snap.awaitingChoice || snap.done;
-      resetBtn.disabled = snap.index === 0 && !snap.playing && !snap.done;
-      speedBtn.textContent = `${snap.speed}x`;
-
-      if (snap.awaitingChoice) {
-        statusEl.textContent = "Aguardando escolha de ramificação.";
-      } else if (snap.done) {
-        statusEl.textContent = "Jornada concluída.";
-      } else if (snap.playing) {
-        statusEl.textContent = `Etapa ${snap.index} de ${snap.total}…`;
-      } else if (snap.index === 0) {
-        statusEl.textContent = reducedMotion
-          ? "Movimento reduzido ativo. Use Próximo para avançar."
-          : "Pronto para iniciar.";
-      } else {
-        statusEl.textContent = `Pausado na etapa ${snap.index} de ${snap.total}.`;
-      }
+    function markChoiceAndHide(idx) {
+      const btns = choicesEl.querySelectorAll(".jl-choice-btn");
+      btns.forEach((b, i) => b.classList.toggle("is-chosen", i === idx));
+      setTimeout(() => {
+        choicesEl.hidden = true;
+        choicesEl.innerHTML = "";
+      }, 300);
     }
 
-    function loadScenario(scenario, autoPlay) {
-      if (player) player.reset();
+    function renderStaticScenario(branchIdx) {
+      messagesEl.innerHTML = "";
+      bubbleMeta.clear();
+      nodeLogs = {};
+      resetGraph();
+      const pre = activeScenario.steps || [];
+      pre.forEach((s) => {
+        const m = mapStep(s, "pre");
+        nodeLogs[m.node] = s.backendLog || s.text;
+        appendBubble(s, m);
+      });
+      const br = (activeScenario.branches || [])[branchIdx] || activeScenario.branches[0];
+      if (br) {
+        (br.steps || []).forEach((s) => {
+          const tagged = { ...s, branchOutcome: br.outcome };
+          const m = mapStep(tagged, "branch");
+          nodeLogs[m.node] = s.backendLog || s.text;
+          appendBubble(tagged, m);
+          applyGraph(m);
+        });
+      }
+      renderChoices(activeScenario.branches || []);
+    }
+
+    function loadScenario(scenario) {
+      if (player) player.stop();
+      pinnedBubble = null;
+      if (pausedEl) pausedEl.hidden = true;
       activeScenario = scenario;
       avatarEl.textContent = scenario.brand.charAt(0);
       brandEl.textContent = scenario.brand;
@@ -432,31 +559,38 @@
       messagesEl.innerHTML = "";
       choicesEl.innerHTML = "";
       choicesEl.hidden = true;
-      logs = [];
-      backstageEl.innerHTML = '<p class="jl-log-empty">Aguardando início da jornada…</p>';
+      bubbleMeta.clear();
+      nodeLogs = {};
       resetGraph();
+
+      if (reducedMotion) {
+        renderStaticScenario(0);
+        return;
+      }
 
       player = createPlayer(scenario, {
         reducedMotion,
         onTyping: setTyping,
-        onStep: (step) => {
-          appendBubble(step);
-          highlightGraph(step.nodeId, step.activeEdge);
-          pushLog(step.backendLog || step.text);
+        onStep: (step, phase) => {
+          const mapped = mapStep(step, phase);
+          nodeLogs[mapped.node] = step.backendLog || step.text;
+          applyGraph(mapped);
+          appendBubble(step, mapped);
         },
-        onDecision: (decStep, branches) => {
-          appendBubble({ role: "system", label: decStep.roleLabel, text: decStep.text });
-          highlightGraph(decStep.nodeId, decStep.activeEdge);
-          pushLog(decStep.backendLog || decStep.text);
-          renderChoices(branches);
+        onChoices: renderChoices,
+        onChoiceMade: markChoiceAndHide,
+        onLoop: () => {
+          messagesEl.innerHTML = "";
+          choicesEl.innerHTML = "";
+          choicesEl.hidden = true;
+          bubbleMeta.clear();
+          nodeLogs = {};
+          resetGraph();
         },
-        onComplete: () => {},
-        onStateChange: updateControls,
       });
 
-      updateControls(player.getSnapshot());
-      if (autoPlay && !reducedMotion) {
-        player.play();
+      if (isVisible) {
+        player.start();
       }
     }
 
@@ -467,9 +601,19 @@
         const btn = document.createElement("button");
         btn.type = "button";
         btn.className = "jl-scenario-card" + (sc.id === activeScenario.id ? " is-selected" : "");
-        btn.innerHTML = `<span class="jl-sc-num">${sc.number}</span><span class="jl-sc-meta"><strong>${sc.title}</strong><small>${sc.subtitle}</small></span>`;
+        const num = document.createElement("span");
+        num.className = "jl-sc-num";
+        num.textContent = sc.number;
+        const meta = document.createElement("span");
+        meta.className = "jl-sc-meta";
+        const strong = document.createElement("strong");
+        strong.textContent = sc.title;
+        const small = document.createElement("small");
+        small.textContent = sc.subtitle;
+        meta.append(strong, small);
+        btn.append(num, meta);
         btn.addEventListener("click", () => {
-          loadScenario(sc, true);
+          loadScenario(sc);
           renderScenarioCards();
         });
         scenarioListEl.appendChild(btn);
@@ -491,7 +635,7 @@
           const firstInSector = data.scenarios.find((s) => s.sector === sec.id);
           renderSectorTabs();
           if (firstInSector) {
-            loadScenario(firstInSector, true);
+            loadScenario(firstInSector);
             renderScenarioCards();
           }
         });
@@ -512,39 +656,68 @@
       });
     }
 
-    playBtn.addEventListener("click", () => player && player.togglePlay());
-    nextBtn.addEventListener("click", () => player && player.next());
-    resetBtn.addEventListener("click", () => {
-      if (!player) return;
-      loadScenario(activeScenario, false);
+    if (chatCard) {
+      chatCard.addEventListener("mouseenter", () => {
+        if (player && !pinnedBubble) player.pause();
+      });
+      chatCard.addEventListener("mouseleave", () => {
+        if (player && !pinnedBubble && isVisible) player.resume();
+      });
+    }
+
+    nodes.forEach((nodeEl) => {
+      nodeEl.addEventListener("click", (e) => {
+        e.stopPropagation();
+        openPopoverForNode(nodeEl);
+      });
+      nodeEl.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          openPopoverForNode(nodeEl);
+        }
+      });
     });
-    speedBtn.addEventListener("click", () => {
-      if (!player) return;
-      const current = player.getSnapshot().speed;
-      player.setSpeed(current === 1 ? 1.5 : 1);
+
+    document.addEventListener("click", (e) => {
+      if (popoverEl && !popoverEl.hidden && !popoverEl.contains(e.target)) {
+        closePopover();
+      }
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        closePopover();
+        if (pinnedBubble) unpin();
+      }
     });
 
     renderSectorTabs();
     renderScenarioCards();
-    loadScenario(activeScenario, false);
+    loadScenario(activeScenario);
 
     if ("IntersectionObserver" in window && !reducedMotion) {
       const observer = new IntersectionObserver(
         (entries) => {
           entries.forEach((entry) => {
-            if (entry.isIntersecting && !hasAutoStarted) {
-              hasAutoStarted = true;
-              if (player && player.getSnapshot().index === 0) {
-                player.play();
+            isVisible = entry.isIntersecting;
+            if (!player) return;
+            if (isVisible) {
+              if (player.getSnapshot().index === 0) {
+                player.start();
+              } else if (!pinnedBubble) {
+                player.resume();
               }
-            } else if (!entry.isIntersecting && player && player.getSnapshot().playing) {
+            } else {
               player.pause();
             }
           });
         },
-        { threshold: 0.2 }
+        { threshold: 0.15 }
       );
       observer.observe(lab);
+    } else {
+      isVisible = true;
+      if (player && !reducedMotion) player.start();
     }
   }
 

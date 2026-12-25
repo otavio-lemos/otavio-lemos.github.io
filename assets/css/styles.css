@@ -1739,7 +1739,7 @@ h2 span {
 }
 
 .jl-chat {
-  height: 560px;
+  height: 520px;
 }
 
 .jl-chat-header {
@@ -1793,6 +1793,18 @@ h2 span {
   box-shadow: 0 0 8px var(--accent);
 }
 
+.jl-paused {
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--accent);
+  border: 1px solid rgba(198, 242, 119, 0.45);
+  background: rgba(198, 242, 119, 0.1);
+  border-radius: 999px;
+  padding: 2px 8px;
+}
+
 .jl-scenario-chip {
   font-size: 0.75rem;
   font-weight: 600;
@@ -1823,7 +1835,13 @@ h2 span {
   border-radius: 16px;
   font-size: 0.9rem;
   line-height: 1.45;
+  cursor: pointer;
   animation: jlBubbleIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.jl-bubble.is-inspected {
+  outline: 1px solid var(--accent);
+  box-shadow: 0 0 16px rgba(198, 242, 119, 0.2);
 }
 
 .jl-bubble p {
@@ -1854,37 +1872,6 @@ h2 span {
 
 .jl-bubble-service .jl-bubble-role {
   color: var(--accent);
-}
-
-.jl-bubble-system {
-  align-self: center;
-  max-width: 94%;
-  text-align: center;
-  background: rgba(16, 25, 26, 0.75);
-  border: 1px dashed var(--line);
-  color: var(--muted);
-  font-size: 0.82rem;
-  padding: 8px 14px;
-}
-
-.jl-outcome-badge {
-  display: inline-block;
-  margin-top: 4px;
-  font-size: 0.68rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  padding: 2px 8px;
-  border-radius: 999px;
-}
-
-.jl-outcome-resolved {
-  background: rgba(198, 242, 119, 0.16);
-  color: var(--accent);
-}
-
-.jl-outcome-handoff {
-  background: rgba(243, 173, 120, 0.16);
-  color: var(--orange);
 }
 
 .jl-typing {
@@ -1954,56 +1941,14 @@ h2 span {
   transform: translateY(-1px);
 }
 
-.jl-controls {
-  padding: 12px 18px;
-  background: var(--surface-raised);
-  border-top: 1px solid var(--line);
-  display: grid;
-  gap: 8px;
-}
-
-.jl-controls-buttons {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
-
-.jl-btn {
-  appearance: none;
-  border: 1px solid var(--line);
-  background: var(--surface);
-  color: var(--text);
-  font-size: 0.82rem;
-  font-weight: 600;
-  padding: 7px 12px;
-  border-radius: 10px;
-  cursor: pointer;
-  transition: border-color 0.2s ease, color 0.2s ease;
-}
-
-.jl-btn:hover:not(:disabled) {
-  border-color: rgba(198, 242, 119, 0.5);
-  color: var(--accent);
-}
-
-.jl-btn:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
-
-.jl-btn-speed {
-  margin-left: auto;
-  font-variant-numeric: tabular-nums;
-}
-
-.jl-status {
-  margin: 0;
-  font-size: 0.78rem;
-  color: var(--muted);
+.jl-choice-btn.is-chosen {
+  background: var(--accent);
+  color: var(--page);
+  border-color: var(--accent);
 }
 
 .jl-graph-panel {
+  position: relative;
   padding: 16px 18px;
   justify-content: space-between;
   gap: 12px;
@@ -2054,9 +1999,43 @@ h2 span {
   animation: jlDash 1s linear infinite;
 }
 
+.jl-edge.is-reverse {
+  animation-direction: reverse;
+}
+
 .jl-packet {
   fill: var(--accent);
   filter: drop-shadow(0 0 6px var(--accent));
+}
+
+.jl-node {
+  cursor: pointer;
+  outline: none;
+}
+
+.jl-node:focus-visible rect {
+  stroke: var(--accent);
+}
+
+.jl-badge {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+}
+
+.jl-node.is-active .jl-badge {
+  opacity: 1;
+}
+
+.jl-badge rect {
+  fill: var(--accent);
+  stroke: none;
+}
+
+.jl-badge text {
+  fill: var(--page);
+  font-size: 10px;
+  font-weight: 700;
 }
 
 .jl-node rect {
@@ -2087,52 +2066,30 @@ h2 span {
   filter: drop-shadow(0 0 12px rgba(198, 242, 119, 0.35));
 }
 
-.jl-backstage {
-  background: rgba(16, 25, 26, 0.7);
+.jl-popover {
+  position: absolute;
+  z-index: 10;
+  max-width: 260px;
+  background: var(--surface-raised);
   border: 1px solid var(--line);
-  border-radius: 14px;
-  padding: 12px 14px;
-  display: grid;
-  gap: 8px;
+  border-radius: 12px;
+  padding: 10px 12px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  font-size: 0.8rem;
+  line-height: 1.45;
+  animation: jlBubbleIn 0.2s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-.jl-backstage-head {
-  display: flex;
-  justify-content: space-between;
-  font-size: 0.7rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  color: var(--muted);
-}
-
-.jl-backstage-live {
+.jl-popover strong {
+  display: block;
   color: var(--accent);
+  font-size: 0.78rem;
+  margin-bottom: 4px;
 }
 
-.jl-backstage-logs {
-  display: grid;
-  gap: 4px;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 0.74rem;
-  line-height: 1.4;
+.jl-popover p {
+  margin: 0;
   color: var(--text);
-  min-height: 58px;
-}
-
-.jl-log-line {
-  margin: 0;
-  display: flex;
-  gap: 8px;
-}
-
-.jl-log-ts {
-  color: var(--accent);
-  flex: none;
-}
-
-.jl-log-empty {
-  margin: 0;
-  color: var(--quiet);
 }
 
 @keyframes jlBubbleIn {

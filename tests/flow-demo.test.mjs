@@ -38,6 +38,13 @@ function createFakeScheduler() {
       const entry = timers.find((t) => t.id === id);
       if (entry) entry.cancelled = true;
     },
+    runNext() {
+      const idx = timers.findIndex((t) => !t.cancelled);
+      if (idx === -1) return null;
+      const entry = timers.splice(idx, 1)[0];
+      entry.fn();
+      return entry;
+    },
   };
 }
 
@@ -52,40 +59,40 @@ test("journeys data has 3 sectors and 12 scenarios with 2 branches each", () => 
   }
 });
 
-test("player stops at decision with awaitingChoice and choosing branch 1 appends its steps", () => {
+test("player auto-chooses alternating branches across loops", () => {
   const { JOURNEYS, JourneyEngine } = loadJourneyLab();
   const scenario = JOURNEYS.scenarios[0];
   const scheduler = createFakeScheduler();
-  const emitted = [];
-  let decisionCount = 0;
+  const chosen = [];
+  let loops = 0;
 
   const player = JourneyEngine.createPlayer(scenario, {
     schedule: scheduler.schedule,
     cancel: scheduler.cancel,
-    onStep: (step) => emitted.push(step),
-    onDecision: () => {
-      decisionCount += 1;
+    onChoiceMade: (idx) => chosen.push(idx),
+    onLoop: () => {
+      loops += 1;
     },
   });
 
-  // Step through all pre-decision steps + decision
-  for (let i = 0; i < scenario.steps.length + 1; i++) {
-    player.next();
+  player.start();
+  // Advance until decision auto-choice fires (loop 0 -> branch 0)
+  let guard = 0;
+  while (chosen.length < 1 && guard++ < 50) {
+    scheduler.runNext();
   }
+  assert.equal(chosen[0], 0);
 
-  assert.equal(decisionCount, 1);
-  assert.equal(player.getSnapshot().awaitingChoice, true);
-
-  player.chooseBranch(1);
-  assert.equal(player.getSnapshot().awaitingChoice, false);
-  // Advance remaining steps of branch 1
-  while (!player.getSnapshot().done) {
-    player.next();
+  // Advance until loop 1 fires and auto-choice picks branch 1
+  guard = 0;
+  while (chosen.length < 2 && guard++ < 80) {
+    scheduler.runNext();
   }
-  assert.equal(emitted[emitted.length - 1].role, "outcome");
+  assert.equal(loops, 1);
+  assert.equal(chosen[1], 1);
 });
 
-test("reset cancels pending timer and speed 1.5 shortens delays", () => {
+test("pause cancels pending timer and resume schedules a new one", () => {
   const { JOURNEYS, JourneyEngine } = loadJourneyLab();
   const scenario = JOURNEYS.scenarios[0];
   const scheduler = createFakeScheduler();
@@ -95,19 +102,24 @@ test("reset cancels pending timer and speed 1.5 shortens delays", () => {
     cancel: scheduler.cancel,
   });
 
-  player.play();
-  assert.ok(scheduler.timers.length > 0);
-  const firstDelay = scheduler.timers[0].ms;
-  player.reset();
-  assert.equal(scheduler.timers[0].cancelled, true);
-  assert.equal(player.getSnapshot().index, 0);
+  player.start();
+  assert.ok(scheduler.timers.some((t) => !t.cancelled));
+  player.pause();
+  assert.equal(scheduler.timers.some((t) => !t.cancelled), false);
+  player.resume();
+  assert.equal(scheduler.timers.some((t) => !t.cancelled), true);
+});
 
-  const fastScheduler = createFakeScheduler();
-  const fastPlayer = JourneyEngine.createPlayer(scenario, {
-    schedule: fastScheduler.schedule,
-    cancel: fastScheduler.cancel,
-  });
-  fastPlayer.setSpeed(1.5);
-  fastPlayer.play();
-  assert.ok(fastScheduler.timers[0].ms < firstDelay);
+test("mapStep routes handoff-branch service to human and customer to channel", () => {
+  const { JourneyEngine } = loadJourneyLab();
+  const handoffMapped = JourneyEngine.mapStep(
+    { role: "service", branchOutcome: "handoff" },
+    "branch"
+  );
+  assert.equal(handoffMapped.node, "human");
+  assert.equal(handoffMapped.edge, "decision-human");
+
+  const customerMapped = JourneyEngine.mapStep({ role: "customer" }, "branch");
+  assert.equal(customerMapped.node, "channel");
+  assert.equal(customerMapped.edge, "channel-orchestrator");
 });
