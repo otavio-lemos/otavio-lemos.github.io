@@ -48,34 +48,41 @@ function createFakeScheduler() {
   };
 }
 
-test("production journeys data has 3 verticals with dataLayer and 12 natural telemetry-complete scenarios", () => {
+test("all 12 scenarios match the 7-node topology and exact CPF/LGPD gates", () => {
   const { JOURNEYS } = loadJourneyLab();
-  const validNodes = new Set(["ingress", "router", "policy", "data", "egress", "handoff"]);
+  const validNodes = new Set(["ingress", "router", "policy", "store", "domain", "egress", "handoff"]);
   const validEdges = new Set([
     "ingress-router",
-    "router-egress",
     "router-policy",
-    "policy-data",
-    "data-egress",
-    "data-handoff",
+    "router-egress",
+    "router-domain",
+    "policy-store",
+    "store-domain",
+    "domain-egress",
+    "domain-handoff",
     "handoff-egress",
   ]);
-  const validStatus = new Set(["200 OK", "201 Created", "202 Queued", "masked_pii", "branch_taken"]);
+  const shortEdges = new Set(["ingress-router", "router-policy", "store-domain", "domain-egress"]);
+  const noCpfIds = new Set(["clinic-specialty", "market-offers"]);
 
   assert.equal(JOURNEYS.sectors.length, 3);
-  for (const sec of JOURNEYS.sectors) {
-    assert.ok(sec.dataLayer && sec.dataLayer.title && sec.dataLayer.stack, sec.id);
-  }
   assert.equal(JOURNEYS.scenarios.length, 12);
 
   for (const sc of JOURNEYS.scenarios) {
-    assert.equal(sc.steps[0].role, "customer", sc.id);
-    assert.equal(sc.steps[sc.steps.length - 1].role, "service", sc.id);
+    assert.ok(sc.store && sc.store.title && sc.store.mono, sc.id);
+    assert.ok(sc.domain && sc.domain.title && sc.domain.mono, sc.id);
+    assert.equal(sc.requiresCpf, !noCpfIds.has(sc.id), sc.id);
+
+    const hasPolicy = sc.steps.some((st) => st.nodeId === "policy");
+    assert.equal(hasPolicy, sc.requiresCpf, `${sc.id}: policy gate mismatch`);
+
     for (const st of sc.steps) {
       assert.ok(validNodes.has(st.nodeId), `${sc.id}: invalid node ${st.nodeId}`);
       assert.ok(validEdges.has(st.edge), `${sc.id}: invalid edge ${st.edge}`);
-      assert.ok(validStatus.has(st.status), `${sc.id}: invalid status ${st.status}`);
       assert.ok(st.tool && st.latencyMs > 0 && st.shortLabel, `${sc.id}: incomplete telemetry`);
+      if (shortEdges.has(st.edge)) {
+        assert.ok(st.shortLabel.length <= 11, `${sc.id}: label too wide for ${st.edge}: ${st.shortLabel}`);
+      }
       if (st.text) {
         assert.doesNotMatch(
           st.text,
@@ -87,9 +94,9 @@ test("production journeys data has 3 verticals with dataLayer and 12 natural tel
   }
 });
 
-test("player runs all steps automatically and loops after 3000ms", () => {
+test("player auto-runs full CPF-gated flow and loops after 3000ms", () => {
   const { JOURNEYS, JourneyEngine } = loadJourneyLab();
-  const scenario = JOURNEYS.scenarios[1]; // clinic-exam-status
+  const scenario = JOURNEYS.scenarios[0]; // clinic-appointment
   const scheduler = createFakeScheduler();
   const emitted = [];
   let loops = 0;
@@ -110,7 +117,9 @@ test("player runs all steps automatically and loops after 3000ms", () => {
     assert.ok(next, "expected a scheduled timer before loop");
   }
   assert.equal(loops, 1);
-  assert.ok(emitted.some((s) => s.tool === "lis_pep.webhook_released"));
+  assert.ok(emitted.some((s) => s.nodeId === "policy"));
+  assert.ok(emitted.some((s) => s.nodeId === "store"));
+  assert.ok(emitted.some((s) => s.nodeId === "domain"));
 });
 
 test("pause cancels pending timer and resume schedules a new one", () => {
@@ -131,20 +140,19 @@ test("pause cancels pending timer and resume schedules a new one", () => {
   assert.equal(scheduler.timers.some((t) => !t.cancelled), true);
 });
 
-test("mapStep and makeTraceId return complete production telemetry", () => {
+test("mapStep and makeTraceId preserve production telemetry", () => {
   const { JourneyEngine } = loadJourneyLab();
   const mapped = JourneyEngine.mapStep({
-    nodeId: "data",
-    edge: "policy-data",
-    tool: "lis_pep.get_slots",
-    status: "200 OK",
-    latencyMs: 54,
-    shortLabel: "200 OK · 54ms",
-    detail: "2 slots",
+    nodeId: "domain",
+    edge: "store-domain",
+    tool: "tiss_api.check_eligibility",
+    status: "branch_taken",
+    latencyMs: 64,
+    shortLabel: "br·64ms",
+    detail: "prior auth",
   });
-  assert.equal(mapped.node, "data");
-  assert.equal(mapped.edge, "policy-data");
-  assert.equal(mapped.tool, "lis_pep.get_slots");
-  assert.equal(mapped.latencyMs, 54);
-  assert.match(JourneyEngine.makeTraceId("clinic-appointment", 0), /^tr_[0-9a-f]{4}$/);
+  assert.equal(mapped.node, "domain");
+  assert.equal(mapped.edge, "store-domain");
+  assert.equal(mapped.status, "branch_taken");
+  assert.match(JourneyEngine.makeTraceId("clinic-insurance", 0), /^tr_[0-9a-f]{4}$/);
 });

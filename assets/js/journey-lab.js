@@ -2,13 +2,15 @@
   "use strict";
 
   const EDGE_PILL_POS = {
-    "ingress-router": { x: 234, y: 69, w: 62 },
-    "router-policy": { x: 486, y: 69, w: 60 },
-    "router-egress": { x: 209, y: 138, w: 122 },
-    "policy-data": { x: 612, y: 135, w: 112 },
-    "data-egress": { x: 363, y: 207, w: 132 },
-    "data-handoff": { x: 534, y: 341, w: 124 },
-    "handoff-egress": { x: 189, y: 341, w: 126 },
+    "ingress-router": { x: 234, y: 59, w: 66 },
+    "router-policy": { x: 500, y: 59, w: 66 },
+    "router-egress": { x: 210, y: 131, w: 120 },
+    "router-domain": { x: 390, y: 131, w: 108 },
+    "policy-store": { x: 636, y: 131, w: 108 },
+    "store-domain": { x: 506, y: 203, w: 66 },
+    "domain-egress": { x: 240, y: 203, w: 66 },
+    "domain-handoff": { x: 370, y: 278, w: 126 },
+    "handoff-egress": { x: 192, y: 353, w: 126 },
   };
 
   function mapStep(step) {
@@ -169,19 +171,23 @@
   const NODE_DEFAULTS = {
     ingress: {
       title: "Webhook Ingress",
-      body: "Recebe eventos POST /webhooks/whatsapp da Meta Cloud API com assinatura HMAC e enfileira o payload.",
+      body: "Recebe POST /webhooks/whatsapp da Meta Cloud API com assinatura HMAC e enfileira o payload.",
     },
     router: {
       title: "Router & Guardrails",
-      body: "Classifica intenção (LLM/RAG), aplica mascaramento de PII e roteia para política ou resposta direta.",
+      body: "Classifica intenção (LLM/RAG), aplica mascaramento de PII e roteia para Policy & Auth ou catálogo público.",
     },
     policy: {
       title: "Policy & Auth",
-      body: "Aplica RBAC, validação LGPD, consentimento opt-in e rate limit antes de acessar sistemas de domínio.",
+      body: "Gate de CPF/identidade, LGPD, PII Mask, RBAC e rate limit antes de acessar dados sensíveis.",
     },
-    data: {
-      title: "Domain Data Layer",
-      body: "Conector autenticado aos sistemas internos (LIS/PEP, ERP Estoque ou PDV/Orders/Redis).",
+    store: {
+      title: "Data Store",
+      body: "PostgreSQL, Redis Cache ou Catalog Index para resolução de identidade, cache de preço e decodificação.",
+    },
+    domain: {
+      title: "Domain API",
+      body: "Integração específica do cenário (PEP/Agenda, LIS/Exames, TISS, ERP Estoque, Fitment, OMS, Returns ou Fiscal).",
     },
     egress: {
       title: "WhatsApp Outbound",
@@ -189,7 +195,7 @@
     },
     handoff: {
       title: "Queue: Human Desk",
-      body: "Enfileira ticket no AMQP com contexto estruturado, evidências mínimas e SLA da equipe.",
+      body: "Enfileira ticket AMQP com contexto estruturado, evidências mínimas e SLA para a equipe.",
     },
   };
 
@@ -229,9 +235,12 @@
     const messagesEl = lab.querySelector("[data-chat-messages]");
     const graphPanel = lab.querySelector(".jl-graph-panel");
     const traceChipEl = lab.querySelector("[data-trace-chip]");
-    const layerTitleEl = lab.querySelector("[data-layer-title]");
-    const layerStackEl = lab.querySelector("[data-layer-stack]");
-    const externalLabelEl = lab.querySelector("[data-external-label]");
+    const domainTitleEl = lab.querySelector("[data-domain-title]");
+    const domainMonoEl = lab.querySelector("[data-domain-mono]");
+    const domainSubEl = lab.querySelector("[data-domain-sub]");
+    const storeTitleEl = lab.querySelector("[data-store-title]");
+    const storeMonoEl = lab.querySelector("[data-store-mono]");
+    const storeSubEl = lab.querySelector("[data-store-sub]");
     const logSectorEl = lab.querySelector("[data-log-sector]");
     const logListEl = lab.querySelector("[data-log-list]");
     const packetEl = lab.querySelector("[data-jl-packet]");
@@ -245,8 +254,12 @@
     const edges = Array.from(lab.querySelectorAll(".jl-edge"));
 
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    let activeSectorId = data.sectors[0].id;
-    let activeScenario = data.scenarios[0];
+    const params = new URLSearchParams(window.location.search);
+    const paramSector = params.get("sector");
+    const validSector = data.sectors.find((s) => s.id === paramSector);
+    let activeSectorId = validSector ? validSector.id : data.sectors[0].id;
+    let activeScenario =
+      data.scenarios.find((s) => s.sector === activeSectorId) || data.scenarios[0];
     let traceId = makeTraceId(activeScenario.id, 0);
     let player = null;
     let typingEl = null;
@@ -304,10 +317,14 @@
     function openPopoverForNode(nodeEl) {
       if (!popoverEl || !graphPanel) return;
       const nodeId = nodeEl.dataset.node;
-      const sec = getSector(activeScenario.sector);
       const def = NODE_DEFAULTS[nodeId] || { title: nodeId, body: "" };
-      popTitleEl.textContent =
-        nodeId === "data" ? `${sec.dataLayer.title} (${sec.dataLayer.stack})` : def.title;
+      if (nodeId === "domain" && activeScenario.domain) {
+        popTitleEl.textContent = `${activeScenario.domain.title} (${activeScenario.domain.mono})`;
+      } else if (nodeId === "store" && activeScenario.store) {
+        popTitleEl.textContent = `${activeScenario.store.title} (${activeScenario.store.mono})`;
+      } else {
+        popTitleEl.textContent = def.title;
+      }
       popBodyEl.textContent = nodeLogs[nodeId] || def.body;
       popoverEl.hidden = false;
 
@@ -381,7 +398,11 @@
       clearPacket();
       closePopover();
       if (edgePillEl) edgePillEl.setAttribute("hidden", "");
-      nodes.forEach((n) => n.classList.remove("is-active", "is-visited"));
+      nodes.forEach((n) => {
+        n.classList.remove("is-active", "is-visited");
+        const lat = n.querySelector("[data-node-lat]");
+        if (lat) lat.textContent = "";
+      });
       edges.forEach((e) => {
         e.classList.remove("is-flowing");
         e.setAttribute("marker-end", "url(#jl-arrow)");
@@ -395,7 +416,14 @@
         edgePillEl.setAttribute("hidden", "");
         return;
       }
-      const width = Math.max(pos.w, Math.round(label.length * 6.2 + 16));
+      const isTight =
+        edgeId === "ingress-router" ||
+        edgeId === "router-policy" ||
+        edgeId === "store-domain" ||
+        edgeId === "domain-egress";
+      const width = isTight
+        ? Math.min(76, Math.max(pos.w, Math.round(label.length * 6 + 12)))
+        : Math.max(pos.w, Math.round(label.length * 6.2 + 16));
       edgePillEl.setAttribute("transform", `translate(${pos.x}, ${pos.y})`);
       edgePillRect.setAttribute("x", String(-width / 2));
       edgePillRect.setAttribute("width", String(width));
@@ -409,8 +437,12 @@
           n.classList.remove("is-active");
           n.classList.add("is-visited");
         }
+        const lat = n.querySelector("[data-node-lat]");
         if (n.dataset.node === mapped.node) {
           n.classList.add("is-active");
+          if (lat) lat.textContent = mapped.latencyMs ? `${mapped.latencyMs}ms` : "";
+        } else if (lat) {
+          lat.textContent = "";
         }
       });
 
@@ -493,12 +525,22 @@
       scrollMessages();
     }
 
-    function applySectorMetadata(scenario) {
+    function applyScenarioNodes(scenario) {
       const sec = getSector(scenario.sector);
-      if (layerTitleEl) layerTitleEl.textContent = sec.dataLayer.title;
-      if (layerStackEl) layerStackEl.textContent = sec.dataLayer.stack;
-      if (externalLabelEl) externalLabelEl.textContent = scenario.externalSystem;
-      if (logSectorEl) logSectorEl.textContent = `${sec.label.toUpperCase()} · LIVE`;
+      if (scenario.domain) {
+        if (domainTitleEl) domainTitleEl.textContent = scenario.domain.title;
+        if (domainMonoEl) domainMonoEl.textContent = scenario.domain.mono;
+        if (domainSubEl) domainSubEl.textContent = scenario.domain.sub;
+      }
+      if (scenario.store) {
+        if (storeTitleEl) storeTitleEl.textContent = scenario.store.title;
+        if (storeMonoEl) storeMonoEl.textContent = scenario.store.mono;
+        if (storeSubEl) storeSubEl.textContent = scenario.store.sub;
+      }
+      if (logSectorEl) {
+        const gateLabel = scenario.requiresCpf ? "CPF/LGPD" : "SEM CPF";
+        logSectorEl.textContent = `${sec.label.toUpperCase()} · ${gateLabel}`;
+      }
     }
 
     function renderStaticScenario() {
@@ -533,7 +575,7 @@
       brandEl.textContent = scenario.brand;
       scenarioChipEl.textContent = `${scenario.number} · ${scenario.title}`;
       if (traceChipEl) traceChipEl.textContent = `trace · ${traceId}`;
-      applySectorMetadata(scenario);
+      applyScenarioNodes(scenario);
 
       messagesEl.innerHTML = "";
       bubbleMeta.clear();
