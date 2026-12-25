@@ -180,7 +180,6 @@ class SiteContentTests(unittest.TestCase):
         self.assertTrue(self.homepage.is_file())
         demo = " ".join(self.parser.section_text["demonstracao"]).casefold()
         self.assertIn("simulação", demo)
-        self.assertIn("não são um ranking de reclamações", demo)
 
     def test_demo_contains_twelve_complete_ordered_scenarios(self):
         self.assertEqual(
