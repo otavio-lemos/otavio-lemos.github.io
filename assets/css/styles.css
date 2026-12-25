@@ -716,18 +716,12 @@ h2 span {
 
 #jornada .section-heading {
   grid-template-columns: 1fr;
-  gap: 10px;
   margin-bottom: 28px;
 }
 
 #jornada-title {
   white-space: nowrap;
   letter-spacing: -0.025em;
-}
-
-#jornada .section-intro {
-  max-width: none;
-  margin: 0;
 }
 
 .section-intro {
