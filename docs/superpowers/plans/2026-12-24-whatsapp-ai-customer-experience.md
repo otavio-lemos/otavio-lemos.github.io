@@ -122,9 +122,9 @@ Manter o trabalho local na branch `feature/whatsapp-ai-customer-experience`. Adi
 
 Executar `gh repo create otavio-lemos.github.io --public --source=. --remote=origin`, então `git -c credential.helper= -c credential.helper='!gh auth git-credential' push -u origin HEAD:main`. O helper por comando força o uso da conta `otavio-lemos` ativa no GitHub CLI, sem alterar a configuração global do macOS. Publicar somente o conteúdo versionado no commit e confirmar que `origin` aponta para o repositório esperado e que o branch remoto é `main`.
 
-- [ ] **Step 4: Habilitar GitHub Pages na raiz de `main`**
+- [ ] **Step 4: Confirmar GitHub Pages na raiz de `main`**
 
-Configurar a fonte de Pages como branch `main`, caminho `/`, usando `gh api --method POST repos/otavio-lemos/otavio-lemos.github.io/pages -f "source[branch]=main" -f "source[path]=/"`. Verificar a configuração pelo endpoint de Pages do repositório e aguardar o primeiro deploy.
+Ler `gh api repos/otavio-lemos/otavio-lemos.github.io/pages`. Se Pages estiver habilitado e a fonte for `main` e `/`, manter como está; se não estiver habilitado, configurar essa fonte com `gh api --method POST repos/otavio-lemos/otavio-lemos.github.io/pages -f "source[branch]=main" -f "source[path]=/"`. Se uma fonte diferente estiver configurada, parar antes de alterá-la e pedir orientação.
 
 Esperado: GitHub Pages identifica `main` e `/` como fonte e disponibiliza a URL pública do site.
 
