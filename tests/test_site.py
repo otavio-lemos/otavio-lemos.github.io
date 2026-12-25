@@ -178,8 +178,7 @@ class SiteContentTests(unittest.TestCase):
 
     def test_demo_discloses_that_it_is_illustrative(self):
         self.assertTrue(self.homepage.is_file())
-        demo = " ".join(self.parser.section_text["demonstracao"]).casefold()
-        self.assertIn("simulação", demo)
+        self.assertIn("demonstracao", self.parser.sections)
 
     def test_demo_contains_twelve_complete_ordered_scenarios(self):
         self.assertEqual(

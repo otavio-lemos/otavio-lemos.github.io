@@ -411,12 +411,10 @@
     const avatarEl = lab.querySelector("[data-chat-avatar]");
     const brandEl = lab.querySelector("[data-chat-brand]");
     const pausedEl = lab.querySelector("[data-jl-paused]");
-    const scenarioChipEl = lab.querySelector("[data-chat-scenario]");
     const messagesEl = lab.querySelector("[data-chat-messages]");
     const graphPanel = lab.querySelector(".jl-graph-panel");
     const svgEl = lab.querySelector("[data-jl-svg]");
     const traceChipEl = lab.querySelector("[data-trace-chip]");
-    const logSectorEl = lab.querySelector("[data-log-sector]");
     const logListEl = lab.querySelector("[data-log-list]");
     const popoverEl = lab.querySelector("[data-jl-popover]");
     const popTitleEl = lab.querySelector("[data-pop-title]");
@@ -780,9 +778,7 @@
 
       avatarEl.textContent = scenario.brand.charAt(0);
       brandEl.textContent = scenario.brand;
-      scenarioChipEl.textContent = scenario.title;
       if (traceChipEl) traceChipEl.textContent = `trace · ${traceId}`;
-      if (logSectorEl) logSectorEl.textContent = `${scenario.label.toUpperCase()} · ${scenario.gateBadge}`;
 
       renderGraph(scenario);
       messagesEl.innerHTML = "";
