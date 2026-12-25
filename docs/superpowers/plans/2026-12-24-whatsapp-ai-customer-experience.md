@@ -69,29 +69,42 @@ Esperado: status HTTP de sucesso e HTML da página raiz servido.
 - Create: `assets/css/styles.css`
 - Create: `assets/js/flow-demo.js`
 - Modify: `index.html`
+- Create: `tests/flow-demo.test.mjs`
+- Modify: `tests/test_site.py`
 
 **Interfaces:**
 - Consumes: IDs e conteúdo semântico produzidos na Task 1.
 - Produces: apresentação visual consistente, responsiva e acessível, e fluxo demonstrativo controlável com lista sempre legível, ligado ao `index.html` por caminhos relativos.
 
-- [ ] **Step 1: Ligar a folha de estilos e definir a identidade visual**
+- [ ] **Step 1: Escrever o teste do playback acessível**
+
+Criar `tests/flow-demo.test.mjs` usando `node:test`, `node:vm` e elementos DOM falsos mínimos. Cobrir que iniciar ativa a primeira etapa, o timer avança a etapa e atualiza o status, reiniciar cancela o timer pendente e reseta a lista, e movimento reduzido conclui sem agendar animação. Estender `tests/test_site.py` para afirmar que o botão e o status `aria-live` estão presentes.
+
+- [ ] **Step 2: Rodar os testes antes de implementar**
+
+Executar `python3 -m unittest discover -s tests -v && node --test tests/flow-demo.test.mjs`.
+
+Esperado: testes da página seguem passando e os novos testes de playback falham claramente porque o módulo de fluxo ainda não existe.
+
+- [ ] **Step 3: Ligar a folha de estilos e definir a identidade visual**
 
 Adicionar `assets/css/styles.css`, com linguagem visual profissional para arquitetura de IA/cloud, boa hierarquia tipográfica, contraste legível, foco visível, links e botões distinguíveis, cartões da jornada/entregáveis e fluxos demonstrativos claros. Preferir CSS simples sem fontes ou imagens externas obrigatórias.
 
-- [ ] **Step 2: Implementar os layouts responsivos e estados acessíveis**
+- [ ] **Step 4: Implementar os layouts responsivos e o playback**
 
 Usar layout fluido para telas largas e estreitas; garantir navegação por teclado, landmarks e estados de foco, quebra de texto e ausência de conteúdo cortado. Implementar em `assets/js/flow-demo.js` uma sequência curta de passos iniciada apenas pelo botão, sem repetição automática, mantendo todos os passos no HTML. Atualizar o status da etapa em uma região `aria-live="polite"`; oferecer reinício. Sob `prefers-reduced-motion: reduce`, atualizar os passos sem transição ou deslocamento animado.
 
-- [ ] **Step 3: Validar a página em desktop e celular**
+- [ ] **Step 5: Validar testes e a apresentação**
 
-Servir a raiz com `python3 -m http.server 8000` e abrir no navegador. Verificar os links/seções e conferir em viewports desktop e 320 px; confirmar ausência de rolagem horizontal, links cortados, erros no console e recursos externos quebrados. Emular movimento reduzido; usar somente teclado para iniciar/reiniciar e confirmar foco visível, fluxo completo legível e anúncio do status da etapa.
+Executar `python3 -m unittest discover -s tests -v && node --test tests/flow-demo.test.mjs`. Servir a raiz com `python3 -m http.server 8000` e, quando BrowserOS neo estiver conectado, verificar a página em desktop e 320 px, emular movimento reduzido e usar somente teclado para iniciar/reiniciar. Confirmar ausência de rolagem horizontal, conteúdo cortado, erros no console e recursos externos quebrados.
 
 Esperado: proposta, demonstração, arquitetura, entregáveis e perfil permanecem legíveis e navegáveis nas duas larguras; a animação inicia somente por ação, pode ser reiniciada, anuncia etapas e não desloca conteúdo quando movimento reduzido está ativo.
 
 ### Task 3: Publicar o repositório GitHub Pages
 
 **Files:**
-- Modify: Git metadata only; do not add `OtavioLemos_EN-1809.pdf`
+- Track for commit: `index.html`, `README.md`, `assets/css/styles.css`, `assets/js/flow-demo.js`, `tests/test_site.py`, `tests/flow-demo.test.mjs`, `docs/superpowers/specs/2026-12-24-whatsapp-ai-customer-experience-design.md`, `docs/superpowers/plans/2026-12-24-whatsapp-ai-customer-experience.md`
+- Modify: Git metadata only; do not add `OtavioLemos_EN-1809.pdf`, `.DS_Store`, or any unlisted file
 
 **Interfaces:**
 - Consumes: site e README validados nas Tasks 1–2.
@@ -103,11 +116,11 @@ Executar `gh auth status` e `gh repo view otavio-lemos/otavio-lemos.github.io` p
 
 - [ ] **Step 2: Criar o commit local somente com os arquivos do site**
 
-Inicializar branch `main` se ainda não houver repositório Git; adicionar explicitamente o HTML, CSS, README e documentos de design/plano, excluindo o PDF do currículo. Criar commit com a mensagem `Create AI customer experience portfolio` e o trailer `Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>`.
+Manter o trabalho local na branch `feature/whatsapp-ai-customer-experience`. Adicionar apenas os caminhos listados em Files, excluindo o PDF do currículo, `.DS_Store` e qualquer arquivo não listado. Criar commit com a mensagem `Create AI customer experience portfolio` e o trailer `Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>`.
 
 - [ ] **Step 3: Criar e publicar o repositório**
 
-Executar `gh repo create otavio-lemos.github.io --public --source=. --remote=origin --push`. Publicar somente o conteúdo versionado no commit e confirmar que `origin` aponta para o repositório esperado.
+Executar `gh repo create otavio-lemos.github.io --public --remote=origin`, então `git push -u origin HEAD:main`. Publicar somente o conteúdo versionado no commit e confirmar que `origin` aponta para o repositório esperado e que o branch remoto é `main`.
 
 - [ ] **Step 4: Habilitar GitHub Pages na raiz de `main`**
 
