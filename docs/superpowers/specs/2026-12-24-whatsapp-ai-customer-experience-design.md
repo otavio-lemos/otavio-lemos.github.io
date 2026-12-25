@@ -2,7 +2,7 @@
 
 ## Intenção
 
-Criar um site público, em português, para apresentar Otavio Luis Bastos Lemos e uma oferta de execução rápida para evoluir o atendimento de empresas com IA e WhatsApp. A proposta deve mostrar que a transformação pode melhorar a experiência e o respeito ao consumidor e, ao mesmo tempo, deixar uma operação compreensível e sustentável para as pessoas que a mantêm.
+Criar um site público, em português, para apresentar Otavo Lemos e uma oferta de execução rápida para evoluir o atendimento de empresas com IA e WhatsApp. A proposta deve mostrar que a transformação pode melhorar a experiência e o respeito ao consumidor e, ao mesmo tempo, deixar uma operação compreensível e sustentável para as pessoas que a mantêm.
 
 ## Objetivos
 
@@ -16,8 +16,8 @@ Criar um site público, em português, para apresentar Otavio Luis Bastos Lemos 
 
 - O site não conectará a um número real de WhatsApp, agenda, CRM, provedor de IA ou sistema corporativo. A conversa mostrada será uma ilustração, identificada claramente como demonstrativa.
 - Nenhum cronograma, resultado ou economia será prometido sem descoberta e acordo de escopo com a empresa.
-- A página não coletará dados nem terá backend, analytics ou formulários com armazenamento.
-- Não publicar endereço residencial nem telefone pessoal. Usar e-mail, LinkedIn e GitHub como contatos públicos.
+- A página não terá backend, analytics nem armazenamento de dados. O formulário apenas prepara uma mensagem no aplicativo de e-mail da pessoa visitante, que precisa revisar e enviar.
+- Não exibir o e-mail pessoal nem telefone na página. Manter LinkedIn/GitHub e um formulário de contato.
 - A solução proposta deverá prever encaminhamento para atendimento humano, privacidade e tratamento responsável de dados; não sugerir que a IA substitui todo o atendimento.
 
 ## Abordagens consideradas
@@ -36,7 +36,7 @@ Página única com navegação por âncoras:
 4. **Execução:** entendimento do processo e das demandas; definição de um primeiro escopo enxuto; implementação e validação dos fluxos acordados; documentação e passagem para a equipe; acompanhamento por indicadores. Não fixar quantidade de dias ou etapas contratuais.
 5. **Arquitetura conceitual:** representação visual, independente de fornecedores, do canal WhatsApp até automação/IA, base de conhecimento e sistemas de agenda/atendimento, com segurança, observabilidade e supervisão humana. Rotular como referência sujeita a descoberta e validação técnica.
 6. **Entregáveis:** arquitetura técnica, fluxos e regras, decisões e integrações documentadas, manual de operação em linguagem simples e indicadores sugeridos para melhoria contínua.
-7. **Perfil profissional:** resumo e destaques relevantes do currículo, com links para LinkedIn e GitHub e contato por e-mail.
+7. **Perfil profissional:** resumo e destaques relevantes do currículo, com links para LinkedIn e GitHub e um formulário de contato sem exibir o endereço de e-mail.
 
 Texto da demonstração e exemplos de relatórios serão fictícios e identificados como exemplos. Para tornar a proposta imediatamente reconhecível a empresas com alto volume de agendamento, a conversa ilustrativa pode usar o contexto de uma clínica médica ou odontológica (confirmação de consulta, dúvidas administrativas sobre convênio/preparo e encaminhamento à recepção), sem restringir a oferta a esse segmento. Não dar orientação clínica nem usar marcas, clientes, números de resultado ou capacidades não comprovadas pelo currículo.
 
@@ -44,7 +44,8 @@ Texto da demonstração e exemplos de relatórios serão fictícios e identifica
 
 - HTML, CSS e JavaScript nativos, sem dependências ou etapas de build, publicados a partir da raiz do repositório pelo GitHub Pages. JavaScript fica limitado aos controles/progresso do fluxo demonstrativo.
 - Layout responsivo, navegação por teclado, contraste legível, estrutura semântica e suporte a preferência por movimento reduzido.
-- Manter conteúdo em português brasileiro. Usar e-mail e links profissionais extraídos do currículo; não incluir o PDF ou dados residenciais na página por padrão.
+- Manter conteúdo em português brasileiro. Usar links profissionais extraídos do currículo; não incluir o PDF, endereço residencial, telefone pessoal ou e-mail visível na página.
+- Como o GitHub Pages é estático, o formulário usa `mailto:` para abrir um rascunho local; ele não armazena dados nem confirma envio automático.
 - Incluir README com instruções para habilitar publicação pelo GitHub Pages e para atualizar o conteúdo.
 
 ## Decisões restantes para quem implementar

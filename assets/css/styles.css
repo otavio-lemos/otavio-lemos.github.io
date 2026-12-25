@@ -1231,6 +1231,21 @@ h2 span {
   line-height: 1.85;
 }
 
+.profile-summary {
+  display: grid;
+  gap: 12px;
+  max-width: 560px;
+  margin: 0;
+  padding-left: 18px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.75;
+}
+
+.profile-summary li::marker {
+  color: var(--accent);
+}
+
 .profile-links {
   display: flex;
   flex-wrap: wrap;
@@ -1287,12 +1302,15 @@ h2 span {
 }
 
 .closing-cta-inner {
-  display: flex;
-  min-height: 230px;
-  align-items: center;
-  justify-content: space-between;
+  display: grid;
+  align-items: start;
+  grid-template-columns: minmax(0, 0.9fr) minmax(320px, 1.1fr);
   gap: 32px;
   padding-block: 45px;
+}
+
+.contact-copy {
+  padding-top: 8px;
 }
 
 .closing-cta h2 {
@@ -1304,8 +1322,68 @@ h2 span {
   color: var(--accent);
 }
 
-.closing-cta .button {
-  flex: 0 0 auto;
+.contact-copy > p:last-child {
+  max-width: 460px;
+  margin-top: 18px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.contact-form {
+  display: grid;
+  gap: 14px;
+  padding: 22px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+}
+
+.contact-field {
+  display: grid;
+  gap: 7px;
+}
+
+.contact-field label {
+  color: var(--text);
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.contact-field input,
+.contact-field textarea {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--page);
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+  padding: 11px 12px;
+}
+
+.contact-field textarea {
+  min-height: 120px;
+  resize: vertical;
+}
+
+.contact-field input:focus-visible,
+.contact-field textarea:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.contact-submit {
+  justify-self: start;
+  border: 0;
+  cursor: pointer;
+}
+
+.contact-form-note {
+  margin: 0;
+  color: var(--quiet);
+  font-size: 10px;
+  line-height: 1.6;
 }
 
 .site-footer {
@@ -1528,10 +1606,13 @@ h2 span {
   }
 
   .closing-cta-inner {
-    min-height: 0;
-    align-items: flex-start;
-    flex-direction: column;
+    grid-template-columns: 1fr;
     padding-block: 48px;
+  }
+
+  .contact-form {
+    width: 100%;
+    padding: 18px;
   }
 
   .closing-cta h2 {

@@ -8,7 +8,7 @@
       content="Uma proposta prática para evoluir o atendimento com IA e WhatsApp, com arquitetura documentada e continuidade simples para a equipe."
     >
     <meta name="theme-color" content="#10191a">
-    <title>Atendimento que evolui | Otavio Lemos</title>
+    <title>Atendimento que evolui | Otavo Lemos</title>
     <link rel="stylesheet" href="assets/css/styles.css">
     <script src="assets/js/flow-demo.js" defer></script>
   </head>
@@ -16,9 +16,9 @@
     <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
 
     <header class="site-header" id="inicio">
-      <a class="brand" href="#inicio" aria-label="Otavio Lemos, início">
+      <a class="brand" href="#inicio" aria-label="Otavo Lemos, início">
         <span class="brand-mark" aria-hidden="true">OL</span>
-        <span>Otavio Lemos<span class="brand-dot">.</span></span>
+        <span>Otavo Lemos<span class="brand-dot">.</span></span>
       </a>
       <nav class="site-nav" aria-label="Navegação principal">
         <a href="#proposta">Proposta</a>
@@ -27,7 +27,7 @@
         <a href="#entregaveis">Entregáveis</a>
         <a href="#perfil">Perfil</a>
       </nav>
-      <a class="header-contact" href="mailto:email-removido?subject=Vamos%20conversar%20sobre%20atendimento">
+      <a class="header-contact" href="#contato">
         Vamos conversar <span aria-hidden="true">↗</span>
       </a>
     </header>
@@ -43,7 +43,7 @@
             com arquitetura documentada e uma operação que sua equipe consegue continuar.
           </p>
           <div class="hero-actions">
-            <a class="button button-primary" href="mailto:email-removido?subject=Vamos%20conversar%20sobre%20atendimento">
+            <a class="button button-primary" href="#contato">
               Conversar sobre um desafio <span aria-hidden="true">↗</span>
             </a>
             <a class="text-link" href="#demonstracao">Ver o fluxo de atendimento <span aria-hidden="true">↓</span></a>
@@ -605,14 +605,16 @@
           <p class="eyebrow">05 / QUEM CONDUZ</p>
           <h2 id="profile-title">Experiência para conectar <span>tecnologia e negócio.</span></h2>
           <p>
-            Sou Otavio Luis Bastos Lemos, arquiteto de soluções de IA e cloud. Há mais de 20 anos
-            ajudo organizações a transformar desafios complexos em plataformas seguras, operações
-            sustentáveis e resultados que podem ser acompanhados.
+            Sou Otavo Lemos, arquiteto de soluções de IA e cloud.
           </p>
+          <ul class="profile-summary">
+            <li>Mais de 20 anos arquitetando infraestrutura, plataformas escaláveis e soluções corporativas que aceleram a transformação digital, otimizando custos (FinOps) e com foco em ROI mensurável.</li>
+            <li>MBA em IA para Negócios, com atuação prática na arquitetura e integração de soluções com IA generativa e agêntica em ambientes híbridos e multi-cloud.</li>
+            <li>Liderança técnica consolidada, traduzindo roadmaps complexos em estratégias de negócio para executivos e tomadores de decisão.</li>
+          </ul>
           <div class="profile-links">
             <a class="text-link" href="https://www.linkedin.com/in/otavio-lemos/" target="_blank" rel="noopener noreferrer">LinkedIn <span aria-hidden="true">↗</span></a>
             <a class="text-link" href="https://github.com/otavio-lemos" target="_blank" rel="noopener noreferrer">GitHub <span aria-hidden="true">↗</span></a>
-            <a class="text-link" href="mailto:email-removido">E-mail <span aria-hidden="true">↗</span></a>
           </div>
         </div>
         <div class="profile-highlights">
@@ -634,26 +636,48 @@
         </div>
       </section>
 
-      <section class="closing-cta">
+      <section class="closing-cta" id="contato" aria-labelledby="contact-title">
         <div class="section-shell closing-cta-inner">
-          <div>
-            <p class="eyebrow">PRÓXIMO PASSO</p>
-            <h2>Vamos conversar sobre o atendimento que seus clientes merecem?</h2>
+          <div class="contact-copy">
+            <p class="eyebrow">06 / CONTATO</p>
+            <h2 id="contact-title">Vamos conversar sobre o atendimento que seus clientes merecem?</h2>
+            <p>Conte um pouco sobre o desafio. O formulário prepara a mensagem no seu aplicativo de e-mail para você revisar e enviar.</p>
           </div>
-          <a class="button button-primary" href="mailto:email-removido?subject=Vamos%20conversar%20sobre%20atendimento">
-            Conte o desafio <span aria-hidden="true">↗</span>
-          </a>
+          <form
+            class="contact-form"
+            action="mailto:email-removido?subject=Contato%20pelo%20site"
+            method="post"
+            enctype="text/plain"
+            aria-describedby="contact-form-note"
+          >
+            <div class="contact-field">
+              <label for="contact-name">Seu nome</label>
+              <input id="contact-name" name="name" type="text" autocomplete="name" required>
+            </div>
+            <div class="contact-field">
+              <label for="contact-email">Seu e-mail para retorno</label>
+              <input id="contact-email" name="email" type="email" autocomplete="email" spellcheck="false" required>
+            </div>
+            <div class="contact-field">
+              <label for="contact-message">Como posso ajudar?</label>
+              <textarea id="contact-message" name="message" rows="5" required></textarea>
+            </div>
+            <button class="button button-primary contact-submit" type="submit">
+              Preparar mensagem <span aria-hidden="true">↗</span>
+            </button>
+            <p class="contact-form-note" id="contact-form-note">O site não armazena os dados. Seu aplicativo de e-mail será aberto para revisar e enviar a mensagem.</p>
+          </form>
         </div>
       </section>
     </main>
 
     <footer class="site-footer">
-      <a class="brand" href="#inicio" aria-label="Otavio Lemos, voltar ao início">
+      <a class="brand" href="#inicio" aria-label="Otavo Lemos, voltar ao início">
         <span class="brand-mark" aria-hidden="true">OL</span>
-        <span>Otavio Lemos<span class="brand-dot">.</span></span>
+        <span>Otavo Lemos<span class="brand-dot">.</span></span>
       </a>
       <span>IA com clareza. Atendimento com respeito.</span>
-      <a href="mailto:email-removido">email-removido</a>
+      <a href="#contato">Contato</a>
     </footer>
   </body>
 </html>

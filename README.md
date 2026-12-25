@@ -1,4 +1,4 @@
-# Otavio Lemos — Atendimento que evolui
+# Otavo Lemos — Atendimento que evolui
 
 Site estático para apresentar uma proposta de evolução do atendimento com IA e WhatsApp, documentar a arquitetura e facilitar a continuidade do trabalho.
 
@@ -11,6 +11,10 @@ A página apresenta 12 jornadas fictícias, organizadas em três segmentos. Cada
 - **Supermercados:** lista de compras; preço e oferta; item faltante ou substituição; agendamento da entrega.
 
 Cada jornada mantém a conversa em uma única linha do tempo e mostra, no ponto de decisão, dois caminhos alternativos conectados. Em cada caminho, ficam visíveis a resposta do atendimento, a ação ou consentimento do cliente e o desfecho: resolvido, adiado ou encaminhado. No celular, os caminhos são empilhados para leitura.
+
+## Contato
+
+O formulário abre um rascunho no aplicativo de e-mail da pessoa visitante; ela revisa e envia a mensagem. O endereço de destino não aparece como texto ou link visível na página. O site estático não armazena os dados nem envia mensagens em segundo plano.
 
 Os cenários são qualitativos e foram escolhidos para demonstrar os fluxos solicitados. A consulta pública ao Reclame Aqui não permitiu validar uma frequência ou ranking de reclamações; a página não afirma que os exemplos são as maiores reclamações de cada setor.
 

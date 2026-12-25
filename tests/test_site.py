@@ -20,10 +20,15 @@ class SiteParser(HTMLParser):
         self.current_event = None
         self.current_branch = None
         self.forms = 0
+        self.form_attributes = []
+        self.form_controls = []
+        self.form_labels = []
         self.telephone_links = 0
+        self.mailto_links = 0
         self.external_scripts = []
         self.buttons = []
         self.live_regions = []
+        self.page_text = []
 
     def handle_starttag(self, tag, attrs):
         attributes = dict(attrs)
@@ -82,8 +87,15 @@ class SiteParser(HTMLParser):
                 self.fragment_links.append(href[1:])
             if href.startswith("tel:"):
                 self.telephone_links += 1
+            if href.startswith("mailto:"):
+                self.mailto_links += 1
         if tag == "form":
             self.forms += 1
+            self.form_attributes.append(attributes)
+        if tag in ("input", "textarea"):
+            self.form_controls.append(attributes)
+        if tag == "label" and attributes.get("for"):
+            self.form_labels.append(attributes["for"])
         if tag == "button":
             self.buttons.append(attributes)
         if attributes.get("aria-live"):
@@ -105,6 +117,7 @@ class SiteParser(HTMLParser):
             self.current_sector = self.sector_stack.pop()
 
     def handle_data(self, data):
+        self.page_text.append(data)
         if self.current_section:
             self.section_text[self.current_section].append(data)
         if self.current_scenario:
@@ -134,6 +147,40 @@ class SiteContentTests(unittest.TestCase):
     def test_proposal_precedes_profile(self):
         self.assertTrue(self.homepage.is_file())
         self.assertLess(self.parser.sections.index("proposta"), self.parser.sections.index("perfil"))
+
+    def test_profile_uses_requested_name_and_resume_summary(self):
+        profile = " ".join(self.parser.section_text["perfil"]).casefold()
+        self.assertIn("sou otavo lemos", profile)
+        self.assertIn(
+            "mais de 20 anos arquitetando infraestrutura, plataformas escaláveis e soluções corporativas",
+            profile,
+        )
+        self.assertIn(
+            "mba em ia para negócios, com atuação prática na arquitetura e integração de soluções com ia generativa e agêntica",
+            profile,
+        )
+        self.assertIn(
+            "liderança técnica consolidada, traduzindo roadmaps complexos em estratégias de negócio",
+            profile,
+        )
+
+    def test_contact_form_opens_email_draft_with_labeled_required_fields(self):
+        self.assertEqual(self.parser.forms, 1)
+        form = self.parser.form_attributes[0]
+        self.assertTrue(form.get("action", "").startswith("mailto:"))
+        self.assertEqual(form.get("method"), "post")
+
+        fields = {field.get("name"): field for field in self.parser.form_controls}
+        self.assertEqual(set(fields), {"name", "email", "message"})
+        self.assertEqual(fields["email"].get("type"), "email")
+        self.assertTrue(all("required" in field for field in fields.values()))
+        self.assertEqual({field["id"] for field in fields.values()}, set(self.parser.form_labels))
+
+    def test_owner_email_is_not_visible_or_linked_on_the_page(self):
+        page_text = " ".join(self.parser.page_text).casefold()
+        self.assertNotIn("email-removido", page_text)
+        self.assertEqual(self.parser.mailto_links, 0)
+        self.assertEqual(self.parser.telephone_links, 0)
 
     def test_profile_highlight_uses_projects_instead_of_employer_names(self):
         profile = " ".join(self.parser.section_text["perfil"]).casefold()
@@ -299,10 +346,8 @@ class SiteContentTests(unittest.TestCase):
         self.assertIn("link seguro", content)
         self.assertIn("não é incluído", event_text[ready_index])
 
-    def test_page_does_not_collect_data_or_publish_phone_links(self):
+    def test_contact_form_does_not_use_external_scripts(self):
         self.assertTrue(self.homepage.is_file())
-        self.assertEqual(self.parser.forms, 0)
-        self.assertEqual(self.parser.telephone_links, 0)
         self.assertEqual(self.parser.external_scripts, [])
 
     def test_flow_has_native_button_controls_and_live_status(self):
