@@ -20,9 +20,6 @@ class SiteParser(HTMLParser):
         self.current_event = None
         self.current_branch = None
         self.forms = 0
-        self.form_attributes = []
-        self.form_controls = []
-        self.form_labels = []
         self.telephone_links = 0
         self.mailto_links = 0
         self.external_scripts = []
@@ -91,11 +88,6 @@ class SiteParser(HTMLParser):
                 self.mailto_links += 1
         if tag == "form":
             self.forms += 1
-            self.form_attributes.append(attributes)
-        if tag in ("input", "textarea"):
-            self.form_controls.append(attributes)
-        if tag == "label" and attributes.get("for"):
-            self.form_labels.append(attributes["for"])
         if tag == "button":
             self.buttons.append(attributes)
         if attributes.get("aria-live"):
@@ -164,35 +156,25 @@ class SiteContentTests(unittest.TestCase):
             profile,
         )
 
-    def test_contact_form_opens_email_draft_with_labeled_required_fields(self):
-        self.assertEqual(self.parser.forms, 1)
-        form = self.parser.form_attributes[0]
-        self.assertTrue(form.get("action", "").startswith("mailto:"))
-        self.assertEqual(form.get("method"), "post")
-
-        fields = {field.get("name"): field for field in self.parser.form_controls}
-        self.assertEqual(set(fields), {"name", "email", "message"})
-        self.assertEqual(fields["email"].get("type"), "email")
-        self.assertTrue(all("required" in field for field in fields.values()))
-        self.assertEqual({field["id"] for field in fields.values()}, set(self.parser.form_labels))
-
-    def test_owner_email_is_not_visible_or_linked_on_the_page(self):
+    def test_page_does_not_add_an_unrequested_contact_channel(self):
         page_text = " ".join(self.parser.page_text).casefold()
-        self.assertNotIn("email-removido", page_text)
+        self.assertEqual(self.parser.forms, 0)
+        self.assertNotIn("contato", self.parser.sections)
+        self.assertNotIn("falar pelo linkedin", page_text)
+        self.assertNotIn("entre em contato pelo linkedin", page_text)
+
+    def test_page_contains_no_email_address_or_direct_email_link(self):
+        self.assertNotRegex(
+            self.html,
+            r"(?i)\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b",
+        )
+        self.assertNotIn("mailto:", self.html.casefold())
         self.assertEqual(self.parser.mailto_links, 0)
         self.assertEqual(self.parser.telephone_links, 0)
 
-    def test_profile_highlight_uses_projects_instead_of_employer_names(self):
-        profile = " ".join(self.parser.section_text["perfil"]).casefold()
-        self.assertIn("projetos", profile)
-        for project in (
-            "migração para cloud híbrida",
-            "automação de gestão em cloud",
-            "pipelines devops/docker",
-        ):
-            self.assertIn(project, profile)
-        for employer in ("empresa", "empresa", "empresa"):
-            self.assertNotIn(employer, profile)
+    def test_profile_highlights_are_removed(self):
+        self.assertNotIn('class="profile-highlights"', self.html)
+        self.assertNotIn("EXPERIÊNCIA COMPROVADA", self.html)
 
     def test_demo_discloses_that_it_is_illustrative(self):
         self.assertTrue(self.homepage.is_file())
