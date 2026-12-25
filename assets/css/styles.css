@@ -1449,7 +1449,7 @@ h2 span {
 
 .profile-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 365px) auto minmax(0, 1fr);
   gap: 40px;
   align-items: center;
 }
