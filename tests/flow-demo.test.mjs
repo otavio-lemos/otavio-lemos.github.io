@@ -1,179 +1,113 @@
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
+import fs from "node:fs";
+import path from "node:path";
 import test from "node:test";
-import { runInNewContext } from "node:vm";
+import vm from "node:vm";
 
-const scriptUrl = new URL("../assets/js/flow-demo.js", import.meta.url);
+const root = path.resolve(import.meta.dirname, "..");
 
-class FakeClassList {
-  values = new Set();
-
-  toggle(name, force) {
-    if (force) {
-      this.values.add(name);
-    } else {
-      this.values.delete(name);
-    }
-  }
-
-  add(name) {
-    this.values.add(name);
-  }
-
-  remove(...names) {
-    names.forEach((name) => this.values.delete(name));
-  }
-
-  contains(name) {
-    return this.values.has(name);
-  }
-}
-
-class FakeStep {
-  classList = new FakeClassList();
-  attributes = new Map();
-
-  setAttribute(name, value) {
-    this.attributes.set(name, value);
-  }
-
-  removeAttribute(name) {
-    this.attributes.delete(name);
-  }
-}
-
-class FakeButton {
-  disabled = false;
-  listener;
-
-  addEventListener(event, listener) {
-    assert.equal(event, "click");
-    this.listener = listener;
-  }
-
-  click() {
-    this.listener();
-  }
-}
-
-class FakeStatus {
-  textContent = "";
-}
-
-class FakeControls {
-  hidden = true;
-}
-
-class FakeScheduler {
-  timers = [];
-
-  schedule = (callback) => {
-    const timer = { callback, cancelled: false, ran: false };
-    this.timers.push(timer);
-    return timer;
+function loadJourneyLab() {
+  const dataCode = fs.readFileSync(path.join(root, "assets/js/journeys-data.js"), "utf8");
+  const engineCode = fs.readFileSync(path.join(root, "assets/js/journey-lab.js"), "utf8");
+  const context = {
+    window: {},
+    globalThis: null,
+    setTimeout: () => 1,
+    clearTimeout: () => {},
   };
-
-  cancel = (timer) => {
-    timer.cancelled = true;
+  context.globalThis = context;
+  vm.runInNewContext(dataCode, context);
+  vm.runInNewContext(engineCode, context);
+  return {
+    JOURNEYS: context.window.JOURNEYS,
+    JourneyEngine: context.JourneyEngine,
   };
-
-  runNext() {
-    const timer = this.timers.find((candidate) => !candidate.cancelled && !candidate.ran);
-    assert.ok(timer, "expected a pending flow step");
-    timer.ran = true;
-    timer.callback();
-  }
 }
 
-function createFixture() {
-  const steps = Array.from({ length: 5 }, () => new FakeStep());
-  const start = new FakeButton();
-  const reset = new FakeButton();
-  const status = new FakeStatus();
-  status.textContent = "Todas as etapas estão visíveis. Inicie para acompanhar o fluxo.";
-  const controls = new FakeControls();
-  const root = {
-    querySelectorAll(selector) {
-      assert.equal(selector, "[data-flow-step]");
-      return steps;
+function createFakeScheduler() {
+  let nextId = 1;
+  const timers = [];
+  return {
+    timers,
+    schedule(fn, ms) {
+      const entry = { id: nextId++, fn, ms, cancelled: false };
+      timers.push(entry);
+      return entry.id;
     },
-    querySelector(selector) {
-      return {
-        "[data-flow-start]": start,
-        "[data-flow-reset]": reset,
-        "[data-flow-controls]": controls,
-        "[data-flow-status]": status,
-      }[selector];
+    cancel(id) {
+      const entry = timers.find((t) => t.id === id);
+      if (entry) entry.cancelled = true;
     },
   };
-  const scheduler = new FakeScheduler();
-
-  return { root, steps, start, reset, controls, status, scheduler };
 }
 
-function runPlayer(fixture, reducedMotion) {
-  const fixtures = Array.isArray(fixture) ? fixture : [fixture];
-  const scheduler = fixtures[0].scheduler;
-  assert.ok(existsSync(scriptUrl), "flow demo script is missing");
-  runInNewContext(readFileSync(scriptUrl, "utf-8"), {
-    document: {
-      querySelectorAll(selector) {
-        assert.equal(selector, "[data-flow-demo]");
-        return fixtures.map((item) => item.root);
-      },
+test("journeys data has 3 sectors and 12 scenarios with 2 branches each", () => {
+  const { JOURNEYS } = loadJourneyLab();
+  assert.equal(JOURNEYS.sectors.length, 3);
+  assert.equal(JOURNEYS.scenarios.length, 12);
+  for (const sc of JOURNEYS.scenarios) {
+    assert.equal(sc.branches.length, 2, sc.id);
+    assert.equal(sc.steps[0].role, "customer", sc.id);
+    assert.ok(sc.decision && sc.decision.nodeId === "decision", sc.id);
+  }
+});
+
+test("player stops at decision with awaitingChoice and choosing branch 1 appends its steps", () => {
+  const { JOURNEYS, JourneyEngine } = loadJourneyLab();
+  const scenario = JOURNEYS.scenarios[0];
+  const scheduler = createFakeScheduler();
+  const emitted = [];
+  let decisionCount = 0;
+
+  const player = JourneyEngine.createPlayer(scenario, {
+    schedule: scheduler.schedule,
+    cancel: scheduler.cancel,
+    onStep: (step) => emitted.push(step),
+    onDecision: () => {
+      decisionCount += 1;
     },
-    window: {
-      matchMedia: () => ({ matches: reducedMotion }),
-      setTimeout: scheduler.schedule,
-      clearTimeout: scheduler.cancel,
-    },
-    setTimeout: scheduler.schedule,
-    clearTimeout: scheduler.cancel,
   });
-}
 
-test("playback advances one step at a time and reset cancels the pending step", () => {
-  const fixture = createFixture();
-  runPlayer(fixture, false);
+  // Step through all pre-decision steps + decision
+  for (let i = 0; i < scenario.steps.length + 1; i++) {
+    player.next();
+  }
 
-  fixture.start.click();
-  assert.equal(fixture.steps[0].classList.contains("is-active"), true);
-  assert.match(fixture.status.textContent, /Etapa 1 de 5/);
+  assert.equal(decisionCount, 1);
+  assert.equal(player.getSnapshot().awaitingChoice, true);
 
-  fixture.scheduler.runNext();
-  assert.equal(fixture.steps[1].classList.contains("is-active"), true);
-  assert.match(fixture.status.textContent, /Etapa 2 de 5/);
-
-  const pendingTimer = fixture.scheduler.timers.at(-1);
-  fixture.reset.click();
-  assert.equal(pendingTimer.cancelled, true);
-  assert.equal(fixture.steps.some((step) => step.classList.contains("is-active")), false);
-  assert.equal(fixture.reset.disabled, true);
-  assert.match(fixture.status.textContent, /Todas as etapas estão visíveis/);
+  player.chooseBranch(1);
+  assert.equal(player.getSnapshot().awaitingChoice, false);
+  // Advance remaining steps of branch 1
+  while (!player.getSnapshot().done) {
+    player.next();
+  }
+  assert.equal(emitted[emitted.length - 1].role, "outcome");
 });
 
-test("each journey plays independently when several are on the page", () => {
-  const first = createFixture();
-  const second = createFixture();
-  runPlayer([first, second], false);
+test("reset cancels pending timer and speed 1.5 shortens delays", () => {
+  const { JOURNEYS, JourneyEngine } = loadJourneyLab();
+  const scenario = JOURNEYS.scenarios[0];
+  const scheduler = createFakeScheduler();
 
-  first.start.click();
-  assert.equal(first.steps[0].classList.contains("is-active"), true);
-  assert.equal(second.steps.some((step) => step.classList.contains("is-active")), false);
-  assert.match(second.status.textContent, /Todas as etapas estão visíveis/);
+  const player = JourneyEngine.createPlayer(scenario, {
+    schedule: scheduler.schedule,
+    cancel: scheduler.cancel,
+  });
 
-  second.start.click();
-  assert.equal(second.steps[0].classList.contains("is-active"), true);
-  assert.equal(first.steps[0].classList.contains("is-active"), true);
-});
+  player.play();
+  assert.ok(scheduler.timers.length > 0);
+  const firstDelay = scheduler.timers[0].ms;
+  player.reset();
+  assert.equal(scheduler.timers[0].cancelled, true);
+  assert.equal(player.getSnapshot().index, 0);
 
-test("reduced motion completes the readable flow without scheduling animation", () => {
-  const fixture = createFixture();
-  runPlayer(fixture, true);
-
-  fixture.start.click();
-
-  assert.equal(fixture.scheduler.timers.length, 0);
-  assert.equal(fixture.steps.every((step) => step.classList.contains("is-complete")), true);
-  assert.match(fixture.status.textContent, /Movimento reduzido/);
+  const fastScheduler = createFakeScheduler();
+  const fastPlayer = JourneyEngine.createPlayer(scenario, {
+    schedule: fastScheduler.schedule,
+    cancel: fastScheduler.cancel,
+  });
+  fastPlayer.setSpeed(1.5);
+  fastPlayer.play();
+  assert.ok(fastScheduler.timers[0].ms < firstDelay);
 });

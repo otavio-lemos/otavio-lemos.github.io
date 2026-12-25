@@ -1605,3 +1605,592 @@ h2 span {
     animation-iteration-count: 1 !important;
   }
 }
+
+
+/* Journey lab */
+[hidden] {
+  display: none !important;
+}
+
+.journey-lab {
+  display: grid;
+  gap: 20px;
+  margin-top: 28px;
+}
+
+.jl-toolbar {
+  display: grid;
+  gap: 14px;
+}
+
+.jl-sectors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.jl-sector-tab {
+  appearance: none;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 0.9rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  padding: 10px 18px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: border-color 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+    color 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.jl-sector-tab:hover {
+  border-color: rgba(198, 242, 119, 0.45);
+  color: var(--text);
+}
+
+.jl-sector-tab.is-selected {
+  background: rgba(198, 242, 119, 0.12);
+  border-color: var(--accent);
+  color: var(--accent);
+  box-shadow: 0 0 0 1px rgba(198, 242, 119, 0.25);
+}
+
+.jl-scenarios {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.jl-scenario-card {
+  appearance: none;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  text-align: left;
+  padding: 14px 16px;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+  transition: border-color 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.jl-scenario-card:hover {
+  border-color: rgba(198, 242, 119, 0.4);
+  background: var(--surface-raised);
+  transform: translateY(-1px);
+}
+
+.jl-scenario-card.is-selected {
+  border-color: var(--accent);
+  background: var(--surface-raised);
+  box-shadow: 0 0 0 1px rgba(198, 242, 119, 0.22), 0 8px 24px rgba(0, 0, 0, 0.25);
+}
+
+.jl-sc-num {
+  flex: none;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--accent);
+  background: rgba(198, 242, 119, 0.12);
+  border: 1px solid rgba(198, 242, 119, 0.25);
+  border-radius: 8px;
+  padding: 3px 7px;
+  margin-top: 2px;
+}
+
+.jl-sc-meta {
+  display: grid;
+  gap: 3px;
+}
+
+.jl-sc-meta strong {
+  font-size: 0.92rem;
+  line-height: 1.3;
+  color: var(--text);
+}
+
+.jl-sc-meta small {
+  font-size: 0.78rem;
+  line-height: 1.35;
+  color: var(--muted);
+}
+
+.journey-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  gap: 20px;
+  align-items: stretch;
+}
+
+.jl-chat,
+.jl-graph-panel {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.jl-chat {
+  height: 560px;
+}
+
+.jl-chat-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 18px;
+  background: var(--surface-raised);
+  border-bottom: 1px solid var(--line);
+}
+
+.jl-chat-identity {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.jl-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  font-size: 0.95rem;
+  background: rgba(198, 242, 119, 0.14);
+  color: var(--accent);
+  border: 1px solid rgba(198, 242, 119, 0.35);
+}
+
+.jl-chat-identity strong {
+  display: block;
+  font-size: 0.95rem;
+  line-height: 1.2;
+}
+
+.jl-online {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.76rem;
+  color: var(--muted);
+}
+
+.jl-online-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 8px var(--accent);
+}
+
+.jl-scenario-chip {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--muted);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 4px 10px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 190px;
+}
+
+.jl-messages {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.jl-bubble {
+  max-width: 86%;
+  padding: 10px 14px;
+  border-radius: 16px;
+  font-size: 0.9rem;
+  line-height: 1.45;
+  animation: jlBubbleIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.jl-bubble p {
+  margin: 4px 0 0;
+}
+
+.jl-bubble-role {
+  display: block;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--quiet);
+}
+
+.jl-bubble-customer {
+  align-self: flex-start;
+  background: var(--surface-raised);
+  border: 1px solid var(--line);
+  border-bottom-left-radius: 4px;
+}
+
+.jl-bubble-service {
+  align-self: flex-end;
+  background: rgba(198, 242, 119, 0.1);
+  border: 1px solid rgba(198, 242, 119, 0.28);
+  border-bottom-right-radius: 4px;
+}
+
+.jl-bubble-service .jl-bubble-role {
+  color: var(--accent);
+}
+
+.jl-bubble-system {
+  align-self: center;
+  max-width: 94%;
+  text-align: center;
+  background: rgba(16, 25, 26, 0.75);
+  border: 1px dashed var(--line);
+  color: var(--muted);
+  font-size: 0.82rem;
+  padding: 8px 14px;
+}
+
+.jl-outcome-badge {
+  display: inline-block;
+  margin-top: 4px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.jl-outcome-resolved {
+  background: rgba(198, 242, 119, 0.16);
+  color: var(--accent);
+}
+
+.jl-outcome-handoff {
+  background: rgba(243, 173, 120, 0.16);
+  color: var(--orange);
+}
+
+.jl-typing {
+  padding: 12px 16px;
+}
+
+.jl-dots {
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+}
+
+.jl-dots i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  opacity: 0.4;
+  animation: jlDotPulse 1s infinite ease-in-out;
+}
+
+.jl-dots i:nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.jl-dots i:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+.jl-choices {
+  padding: 12px 18px;
+  background: var(--surface-raised);
+  border-top: 1px solid var(--line);
+  display: grid;
+  gap: 8px;
+}
+
+.jl-choices-label {
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: var(--accent);
+}
+
+.jl-choices-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.jl-choice-btn {
+  appearance: none;
+  flex: 1 1 160px;
+  border: 1px solid rgba(198, 242, 119, 0.45);
+  background: rgba(198, 242, 119, 0.1);
+  color: var(--text);
+  font-size: 0.82rem;
+  font-weight: 600;
+  padding: 9px 12px;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: background-color 0.2s ease, transform 0.2s ease;
+}
+
+.jl-choice-btn:hover {
+  background: rgba(198, 242, 119, 0.2);
+  transform: translateY(-1px);
+}
+
+.jl-controls {
+  padding: 12px 18px;
+  background: var(--surface-raised);
+  border-top: 1px solid var(--line);
+  display: grid;
+  gap: 8px;
+}
+
+.jl-controls-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.jl-btn {
+  appearance: none;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.82rem;
+  font-weight: 600;
+  padding: 7px 12px;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: border-color 0.2s ease, color 0.2s ease;
+}
+
+.jl-btn:hover:not(:disabled) {
+  border-color: rgba(198, 242, 119, 0.5);
+  color: var(--accent);
+}
+
+.jl-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.jl-btn-speed {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.jl-status {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.jl-graph-panel {
+  padding: 16px 18px;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.jl-graph-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.jl-graph-badge {
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--accent);
+  border: 1px solid rgba(198, 242, 119, 0.3);
+  background: rgba(198, 242, 119, 0.08);
+  padding: 3px 9px;
+  border-radius: 999px;
+}
+
+.jl-svg-wrap {
+  width: 100%;
+  flex: 1;
+  display: grid;
+  place-items: center;
+}
+
+.jl-svg {
+  width: 100%;
+  height: auto;
+  max-height: 360px;
+  display: block;
+}
+
+.jl-edge {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 2;
+  transition: stroke 0.25s ease;
+}
+
+.jl-edge.is-flowing {
+  stroke: var(--accent);
+  stroke-dasharray: 6 8;
+  animation: jlDash 1s linear infinite;
+}
+
+.jl-packet {
+  fill: var(--accent);
+  filter: drop-shadow(0 0 6px var(--accent));
+}
+
+.jl-node rect {
+  fill: var(--surface-raised);
+  stroke: var(--line);
+  stroke-width: 1.5;
+  transition: stroke 0.25s ease, filter 0.25s ease, fill 0.25s ease;
+}
+
+.jl-node-title {
+  fill: var(--text);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.jl-node-sub {
+  fill: var(--muted);
+  font-size: 11px;
+}
+
+.jl-node.is-visited rect {
+  stroke: rgba(198, 242, 119, 0.4);
+}
+
+.jl-node.is-active rect {
+  stroke: var(--accent);
+  fill: rgba(198, 242, 119, 0.12);
+  filter: drop-shadow(0 0 12px rgba(198, 242, 119, 0.35));
+}
+
+.jl-backstage {
+  background: rgba(16, 25, 26, 0.7);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 12px 14px;
+  display: grid;
+  gap: 8px;
+}
+
+.jl-backstage-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+.jl-backstage-live {
+  color: var(--accent);
+}
+
+.jl-backstage-logs {
+  display: grid;
+  gap: 4px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.74rem;
+  line-height: 1.4;
+  color: var(--text);
+  min-height: 58px;
+}
+
+.jl-log-line {
+  margin: 0;
+  display: flex;
+  gap: 8px;
+}
+
+.jl-log-ts {
+  color: var(--accent);
+  flex: none;
+}
+
+.jl-log-empty {
+  margin: 0;
+  color: var(--quiet);
+}
+
+@keyframes jlBubbleIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes jlDotPulse {
+  0%, 80%, 100% {
+    opacity: 0.3;
+    transform: scale(0.9);
+  }
+  40% {
+    opacity: 1;
+    transform: scale(1.1);
+  }
+}
+
+@keyframes jlDash {
+  to {
+    stroke-dashoffset: -28;
+  }
+}
+
+@media (max-width: 900px) {
+  .jl-scenarios {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .journey-split {
+    grid-template-columns: 1fr;
+  }
+
+  .jl-chat {
+    height: 480px;
+  }
+}
+
+@media (max-width: 560px) {
+  .jl-scenarios {
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    padding-bottom: 6px;
+  }
+
+  .jl-scenario-card {
+    flex: 0 0 82%;
+    scroll-snap-align: start;
+  }
+
+  .jl-controls-buttons {
+    gap: 6px;
+  }
+}

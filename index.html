@@ -10,7 +10,8 @@
     <meta name="theme-color" content="#10191a">
     <title>Atendimento que evolui | Otavo Lemos</title>
     <link rel="stylesheet" href="assets/css/styles.css">
-    <script src="assets/js/flow-demo.js" defer></script>
+    <script src="assets/js/journeys-data.js" defer></script>
+    <script src="assets/js/journey-lab.js" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
@@ -141,6 +142,123 @@
             </p>
           </div>
 
+          <div class="journey-lab" data-journey-lab hidden>
+            <div class="jl-toolbar">
+              <div class="jl-sectors" role="tablist" aria-label="Setores das jornadas" data-sector-tabs></div>
+              <div class="jl-scenarios" data-scenario-list aria-label="Cenários do setor"></div>
+            </div>
+
+            <div class="journey-split">
+              <div class="jl-chat" aria-label="Simulador de conversa WhatsApp">
+                <div class="jl-chat-header">
+                  <div class="jl-chat-identity">
+                    <span class="jl-avatar" data-chat-avatar aria-hidden="true">C</span>
+                    <div>
+                      <strong data-chat-brand>Clínica Horizonte</strong>
+                      <span class="jl-online"><span class="jl-online-dot" aria-hidden="true"></span> online · simulação</span>
+                    </div>
+                  </div>
+                  <span class="jl-scenario-chip" data-chat-scenario>01 · Agendar uma consulta</span>
+                </div>
+
+                <div class="jl-messages" data-chat-messages aria-live="polite"></div>
+
+                <div class="jl-choices" data-chat-choices hidden></div>
+
+                <div class="jl-controls">
+                  <div class="jl-controls-buttons">
+                    <button class="button button-flow jl-btn-play" type="button" data-flow-start data-jl-play>
+                      <span aria-hidden="true">▶</span> Iniciar
+                    </button>
+                    <button class="jl-btn" type="button" data-jl-next>Próximo</button>
+                    <button class="flow-reset jl-btn" type="button" data-flow-reset data-jl-reset disabled>Reiniciar</button>
+                    <button class="jl-btn jl-btn-speed" type="button" data-jl-speed aria-label="Velocidade da simulação">1x</button>
+                  </div>
+                  <p class="flow-status jl-status" data-jl-status role="status" aria-live="polite">Pronto para iniciar.</p>
+                </div>
+              </div>
+
+              <div class="jl-graph-panel" aria-label="Fluxo visual conectado">
+                <div class="jl-graph-header">
+                  <span class="card-kicker">ARQUITETURA VIVA</span>
+                  <span class="jl-graph-badge">FLUXO SINCRONIZADO</span>
+                </div>
+
+                <div class="jl-svg-wrap">
+                  <svg class="jl-svg" viewBox="0 0 560 460" role="img" aria-label="Diagrama de fluxo entre canal, orquestrador, regras, sistema externo, decisão e resposta">
+                    <g class="jl-edges">
+                      <path id="edge-channel-orchestrator" class="jl-edge" d="M 150 56 C 210 56, 210 56, 270 56" />
+                      <path id="edge-orchestrator-rules" class="jl-edge" d="M 350 86 C 350 120, 190 120, 190 156" />
+                      <path id="edge-rules-external" class="jl-edge" d="M 270 186 C 310 186, 330 186, 370 186" />
+                      <path id="edge-external-decision" class="jl-edge" d="M 450 216 C 450 250, 280 245, 280 280" />
+                      <path id="edge-decision-response" class="jl-edge" d="M 230 340 C 180 358, 150 368, 150 388" />
+                      <path id="edge-decision-human" class="jl-edge" d="M 330 340 C 380 358, 410 368, 410 388" />
+                      <path id="edge-orchestrator-response" class="jl-edge" d="M 295 86 C 140 160, 70 280, 110 388" />
+                      <path id="edge-response-channel" class="jl-edge" d="M 90 388 C 35 270, 35 150, 70 86" />
+                    </g>
+
+                    <circle class="jl-packet" data-jl-packet r="4.5" cx="-20" cy="-20" aria-hidden="true" />
+
+                    <g class="jl-nodes">
+                      <g class="jl-node" data-node="channel" transform="translate(20, 26)">
+                        <rect width="130" height="60" rx="14" />
+                        <text x="14" y="25" class="jl-node-title">Canal</text>
+                        <text x="14" y="43" class="jl-node-sub">WhatsApp</text>
+                      </g>
+
+                      <g class="jl-node" data-node="orchestrator" transform="translate(270, 26)">
+                        <rect width="160" height="60" rx="14" />
+                        <text x="14" y="25" class="jl-node-title">Orquestrador IA</text>
+                        <text x="14" y="43" class="jl-node-sub">Intent &amp; contexto</text>
+                      </g>
+
+                      <g class="jl-node" data-node="rules" transform="translate(110, 156)">
+                        <rect width="160" height="60" rx="14" />
+                        <text x="14" y="25" class="jl-node-title">Regras / Validação</text>
+                        <text x="14" y="43" class="jl-node-sub">Limites &amp; cadastro</text>
+                      </g>
+
+                      <g class="jl-node" data-node="external" transform="translate(370, 156)">
+                        <rect width="170" height="60" rx="14" />
+                        <text x="14" y="25" class="jl-node-title">Sistema Externo</text>
+                        <text x="14" y="43" class="jl-node-sub" data-external-label>Agenda da Clínica</text>
+                      </g>
+
+                      <g class="jl-node" data-node="decision" transform="translate(200, 280)">
+                        <rect width="160" height="60" rx="14" />
+                        <text x="14" y="25" class="jl-node-title">Decisão</text>
+                        <text x="14" y="43" class="jl-node-sub">Ramificação</text>
+                      </g>
+
+                      <g class="jl-node" data-node="response" transform="translate(50, 388)">
+                        <rect width="180" height="58" rx="14" />
+                        <text x="14" y="25" class="jl-node-title">Resposta</text>
+                        <text x="14" y="43" class="jl-node-sub">Retorno ao cliente</text>
+                      </g>
+
+                      <g class="jl-node" data-node="human" transform="translate(330, 388)">
+                        <rect width="180" height="58" rx="14" />
+                        <text x="14" y="25" class="jl-node-title">Transbordo humano</text>
+                        <text x="14" y="43" class="jl-node-sub">Equipe / Recepção</text>
+                      </g>
+                    </g>
+                  </svg>
+                </div>
+
+                <div class="jl-backstage">
+                  <div class="jl-backstage-head">
+                    <span>NOS BASTIDORES</span>
+                    <span class="jl-backstage-live">LOG SIMULADO</span>
+                  </div>
+                  <div class="jl-backstage-logs" data-backstage aria-live="polite">
+                    <p class="jl-log-empty">Aguardando início da jornada…</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="journeys-fallback" data-journeys-fallback>
           <div class="flow-sectors">
             <section class="flow-sector" id="fluxos-clinicas" data-sector="clinic" aria-labelledby="clinic-flows-title">
               <div class="flow-sector-heading">
@@ -492,6 +610,7 @@
                 </details>
               </div>
             </section>
+          </div>
           </div>
 
           <p class="demo-note"><span aria-hidden="true">i</span> Os 12 cenários são fictícios. Nenhum WhatsApp, agenda, convênio, laboratório, catálogo, estoque, preço, pedido ou entrega está conectado. As consultas e confirmações mostram o que uma integração autorizada poderia fazer; não são atendimento real nem promessa de cobertura, aplicação ou disponibilidade.</p>
