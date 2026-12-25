@@ -582,204 +582,205 @@ h2 span {
   margin-bottom: 35px;
 }
 
-.demo-layout {
+.flow-sectors {
   display: grid;
-  align-items: stretch;
-  grid-template-columns: minmax(260px, 0.78fr) minmax(0, 1.22fr);
-  gap: 18px;
+  gap: 34px;
 }
 
-.chat-card,
-.flow-card {
+.flow-sector {
   min-width: 0;
+  padding: 24px;
   border: 1px solid var(--line);
   border-radius: 11px;
-  background: var(--surface);
-}
-
-.chat-card {
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-}
-
-.chat-header {
-  display: flex;
-  min-height: 69px;
-  align-items: center;
-  gap: 11px;
-  padding: 13px 16px;
-  border-bottom: 1px solid var(--line);
-}
-
-.chat-avatar {
-  display: grid;
-  width: 35px;
-  height: 35px;
-  flex: 0 0 auto;
-  place-items: center;
-  border-radius: 50%;
-  background: rgb(148 200 246 / 13%);
-  color: var(--blue);
-  font-size: 12px;
-  font-weight: 700;
-}
-
-.chat-header strong,
-.chat-header small {
-  display: block;
-}
-
-.chat-header strong {
-  font-size: 11px;
-}
-
-.chat-header small {
-  color: var(--quiet);
-  font-size: 9px;
-}
-
-.chat-status {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  margin-left: auto;
-  color: var(--quiet);
-  font-size: 7px;
-  font-weight: 750;
-  letter-spacing: 0.08em;
-  text-align: right;
-}
-
-.chat-status span {
-  width: 5px;
-  height: 5px;
-  background: var(--blue);
-}
-
-.chat-messages {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: 13px;
-  padding: 22px 16px 16px;
-  background:
-    radial-gradient(ellipse at 50% 100%, rgb(198 242 119 / 3%), transparent 48%),
-    #121c1d;
-}
-
-.chat-message {
-  position: relative;
-  max-width: 91%;
-  padding: 10px 12px 8px;
-  border: 1px solid rgb(255 255 255 / 8%);
-  border-radius: 9px 9px 9px 2px;
-  background: #1c2a2b;
-}
-
-.chat-outgoing {
-  align-self: flex-end;
-  border-color: rgb(198 242 119 / 15%);
-  border-radius: 9px 9px 2px 9px;
-  background: #202c27;
-}
-
-.chat-message > span {
-  color: var(--quiet);
-  font-size: 7px;
-  font-weight: 750;
-  letter-spacing: 0.08em;
-}
-
-.chat-message p {
-  margin: 4px 20px 3px 0;
-  color: #e4e9e1;
-  font-size: 10px;
-  line-height: 1.6;
-}
-
-.chat-message time {
-  display: block;
-  color: var(--quiet);
-  font-size: 8px;
-  text-align: right;
-}
-
-.chat-disclaimer {
-  margin: 0;
-  padding: 10px 14px;
-  border-top: 1px solid var(--line);
-  color: var(--quiet);
-  font-size: 9px;
-  line-height: 1.55;
-}
-
-.flow-card {
-  padding: 22px 24px 19px;
   background:
     radial-gradient(ellipse at 0% 0%, rgb(198 242 119 / 4%), transparent 42%),
     var(--surface);
 }
 
-.flow-card-heading {
+.flow-sector-heading {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
-  gap: 16px;
-  padding-bottom: 17px;
+  gap: 24px;
+  margin-bottom: 21px;
+  padding-bottom: 18px;
   border-bottom: 1px solid var(--line);
 }
 
-.flow-card-heading h3 {
-  margin: 5px 0 0;
-  font-size: 15px;
-  font-weight: 650;
-  letter-spacing: -0.025em;
+.flow-sector-heading .eyebrow {
+  margin-bottom: 7px;
 }
 
-.flow-count {
+.flow-sector-heading h3 {
+  margin: 0;
+  font-size: clamp(19px, 2.5vw, 24px);
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  line-height: 1.25;
+}
+
+.flow-sector-heading p:not(.eyebrow) {
+  max-width: 650px;
+  margin: 7px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.flow-sector-count {
   flex: 0 0 auto;
   padding: 5px 8px;
   border: 1px solid var(--line);
   border-radius: 4px;
   color: var(--quiet);
-  font-size: 8px;
+  font-size: 9px;
   font-weight: 700;
   letter-spacing: 0.05em;
 }
 
-.flow-steps {
+.flow-scenarios {
+  display: grid;
+  gap: 9px;
+}
+
+.flow-scenario {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: rgb(9 17 18 / 20%);
+}
+
+.flow-scenario[open] {
+  border-color: rgb(198 242 119 / 24%);
+  background: rgb(9 17 18 / 29%);
+}
+
+.flow-scenario-summary {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 38px minmax(0, 1fr) auto;
+  gap: 13px;
+  min-width: 0;
+  padding: 14px 15px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.flow-scenario-summary::-webkit-details-marker {
+  display: none;
+}
+
+.flow-scenario-summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -3px;
+}
+
+.flow-scenario-number {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border: 1px solid rgb(198 242 119 / 24%);
+  border-radius: 50%;
+  background: rgb(198 242 119 / 8%);
+  color: var(--accent);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.flow-scenario-summary > span:nth-child(2) {
+  min-width: 0;
+  display: block;
+}
+
+.flow-scenario-summary strong,
+.flow-scenario-summary small {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.flow-scenario-summary strong {
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1.45;
+}
+
+.flow-scenario-summary small {
+  margin-top: 3px;
+  color: var(--quiet);
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.flow-expand-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--muted);
+  font-size: 8px;
+  font-weight: 750;
+  letter-spacing: 0.07em;
+  white-space: nowrap;
+}
+
+.flow-expand-label span {
+  display: inline-block;
+  color: var(--accent);
+  transition: transform 180ms ease;
+}
+
+.flow-scenario[open] .flow-expand-label span {
+  transform: rotate(180deg);
+}
+
+.flow-scenario-body {
+  min-width: 0;
+  padding: 0 20px 18px;
+  border-top: 1px solid rgb(255 255 255 / 7%);
+}
+
+.flow-scenario-intro {
+  max-width: 780px;
+  margin: 16px 0 10px;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.65;
+}
+
+.flow-timeline {
   display: grid;
   gap: 0;
-  margin: 12px 0 16px;
+  margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.flow-step {
+.flow-event {
   position: relative;
   display: grid;
-  min-height: 54px;
-  align-items: center;
-  grid-template-columns: 34px minmax(0, 1fr);
-  gap: 11px;
-  padding: 5px 8px;
+  align-items: stretch;
+  grid-template-columns: 32px minmax(0, 1fr);
+  gap: 12px;
+  min-width: 0;
+  padding: 8px 5px;
   border: 1px solid transparent;
-  border-radius: 7px;
-  transition: border-color 240ms ease, background-color 240ms ease;
+  border-radius: 8px;
+  transition: border-color 180ms ease, background-color 180ms ease;
 }
 
-.flow-step + .flow-step::before {
+.flow-event + .flow-event::before {
   position: absolute;
-  top: -7px;
-  left: 24px;
+  top: -8px;
+  left: 20px;
   width: 1px;
-  height: 12px;
+  height: 15px;
   background: var(--line);
   content: "";
 }
 
-.flow-step-number {
+.flow-event .flow-step-number {
   display: grid;
   width: 30px;
   height: 30px;
@@ -790,43 +791,94 @@ h2 span {
   color: var(--quiet);
   font-size: 9px;
   font-weight: 700;
-  transition: color 240ms ease, border-color 240ms ease, background-color 240ms ease;
+  transition: color 180ms ease, border-color 180ms ease, background-color 180ms ease;
 }
 
-.flow-step strong,
-.flow-step small {
+.flow-event-content {
+  width: min(100%, 760px);
+  min-width: 0;
+  padding: 12px 14px;
+  border: 1px solid rgb(255 255 255 / 9%);
+  border-radius: 9px 9px 9px 2px;
+  background: #1c2a2b;
+}
+
+.flow-event-service .flow-event-content {
+  margin-left: auto;
+  border-color: var(--accent);
+  border-radius: 9px 9px 2px 9px;
+  background: #202c27;
+}
+
+.flow-event-system .flow-event-content {
+  border-style: dashed;
+  border-color: rgb(148 200 246 / 25%);
+  border-radius: 7px;
+  background: rgb(148 200 246 / 4%);
+}
+
+.flow-event-role {
   display: block;
-}
-
-.flow-step strong {
-  color: #dce3dc;
-  font-size: 10px;
-  font-weight: 650;
-  line-height: 1.4;
-}
-
-.flow-step small {
-  margin-top: 2px;
+  margin-bottom: 5px;
   color: var(--quiet);
-  font-size: 9px;
-  line-height: 1.45;
+  font-size: 8px;
+  font-weight: 750;
+  letter-spacing: 0.08em;
 }
 
-.flow-step.is-active,
-.flow-step.is-complete {
-  border-color: rgb(198 242 119 / 17%);
+.flow-event-system .flow-event-role {
+  color: var(--blue);
+}
+
+.flow-event p {
+  margin: 0;
+  color: #e4e9e1;
+  font-size: 12px;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+
+.flow-event.is-active,
+.flow-event.is-complete {
+  border-color: rgb(198 242 119 / 18%);
   background: rgb(198 242 119 / 4%);
 }
 
-.flow-step.is-active .flow-step-number,
-.flow-step.is-complete .flow-step-number {
+.flow-event.is-active .flow-step-number,
+.flow-event.is-complete .flow-step-number {
   border-color: var(--accent);
   background: var(--accent);
   color: var(--page);
 }
 
-.flow-step.is-complete strong {
+.flow-event.is-complete .flow-event-role {
   color: var(--accent);
+}
+
+.flow-research-note {
+  margin-top: 20px;
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+.flow-research-note strong {
+  color: var(--text);
+  font-size: 11px;
+}
+
+.flow-research-note p {
+  margin: 5px 0 0;
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.7;
+}
+
+.flow-research-note a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 
 .flow-controls {
@@ -1310,17 +1362,14 @@ h2 span {
     font-size: 12px;
   }
 
-  .demo-layout {
-    grid-template-columns: 1fr;
-    gap: 13px;
+  .flow-sector {
+    padding: 19px 16px;
   }
 
-  .chat-card {
-    min-height: 350px;
-  }
-
-  .flow-card {
-    padding: 18px 16px 16px;
+  .flow-sector-heading {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 12px;
   }
 
   .architecture-flow {
@@ -1427,23 +1476,51 @@ h2 span {
     min-height: 0;
   }
 
-  .flow-card-heading {
-    align-items: flex-start;
+  .flow-sector {
+    padding: 16px 12px;
   }
 
-  .flow-step {
+  .flow-scenario-summary {
     grid-template-columns: 30px minmax(0, 1fr);
-    gap: 8px;
-    padding-inline: 4px;
+    gap: 9px;
+    padding: 12px 10px;
   }
 
-  .flow-step-number {
+  .flow-expand-label {
+    grid-column: 2;
+    font-size: 7px;
+  }
+
+  .flow-scenario-number,
+  .flow-event .flow-step-number {
     width: 26px;
     height: 26px;
   }
 
-  .flow-step + .flow-step::before {
-    left: 16px;
+  .flow-scenario-summary strong {
+    font-size: 12px;
+  }
+
+  .flow-scenario-body {
+    padding-inline: 8px;
+  }
+
+  .flow-event {
+    grid-template-columns: 27px minmax(0, 1fr);
+    gap: 7px;
+    padding-inline: 1px;
+  }
+
+  .flow-event + .flow-event::before {
+    left: 14px;
+  }
+
+  .flow-event-content {
+    padding: 10px;
+  }
+
+  .flow-event p {
+    font-size: 11px;
   }
 
   .flow-controls {

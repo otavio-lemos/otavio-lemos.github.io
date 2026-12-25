@@ -166,7 +166,7 @@
                   </summary>
                   <div class="flow-scenario-body">
                     <p class="flow-scenario-intro">A pessoa pede um horário; o atendimento consulta a agenda e só reserva depois da escolha.</p>
-                    <ol class="flow-steps">
+                    <ol class="flow-steps flow-timeline">
                       <li class="flow-event flow-event-customer" data-flow-step data-role="customer"><span class="flow-step-number">01</span><div class="flow-event-content"><span class="flow-event-role">CLIENTE</span><p>Oi! Quero marcar uma consulta com cardiologista na próxima semana.</p></div></li>
                       <li class="flow-event flow-event-service" data-flow-step data-role="service"><span class="flow-step-number">02</span><div class="flow-event-content"><span class="flow-event-role">ATENDIMENTO</span><p>Claro. Qual unidade você prefere e qual período funciona melhor? Vou consultar as opções disponíveis.</p></div></li>
                       <li class="flow-event flow-event-customer" data-flow-step data-role="customer"><span class="flow-step-number">03</span><div class="flow-event-content"><span class="flow-event-role">CLIENTE</span><p>Unidade Centro, de manhã. Já sou paciente da clínica.</p></div></li>
@@ -192,7 +192,7 @@
                   </summary>
                   <div class="flow-scenario-body">
                     <p class="flow-scenario-intro">O status é consultado sem expor o resultado no WhatsApp; o envio de um aviso depende de validação e autorização.</p>
-                    <ol class="flow-steps">
+                    <ol class="flow-steps flow-timeline">
                       <li class="flow-event flow-event-customer" data-flow-step data-role="customer"><span class="flow-step-number">01</span><div class="flow-event-content"><span class="flow-event-role">CLIENTE</span><p>Bom dia. Meu exame já ficou pronto?</p></div></li>
                       <li class="flow-event flow-event-service" data-flow-step data-role="service"><span class="flow-step-number">02</span><div class="flow-event-content"><span class="flow-event-role">ATENDIMENTO</span><p>Posso verificar. Para proteger seus dados, informe o protocolo do pedido; a validação do cadastro segue o processo seguro da clínica.</p></div></li>
                       <li class="flow-event flow-event-customer" data-flow-step data-role="customer"><span class="flow-step-number">03</span><div class="flow-event-content"><span class="flow-event-role">CLIENTE</span><p>Tenho o protocolo fictício 583914. Pode conferir.</p></div></li>
@@ -218,7 +218,7 @@
                   </summary>
                   <div class="flow-scenario-body">
                     <p class="flow-scenario-intro">A consulta esclarece a informação disponível, sem tratar uma checagem inicial como garantia de cobertura.</p>
-                    <ol class="flow-steps">
+                    <ol class="flow-steps flow-timeline">
                       <li class="flow-event flow-event-customer" data-flow-step data-role="customer"><span class="flow-step-number">01</span><div class="flow-event-content"><span class="flow-event-role">CLIENTE</span><p>Vocês atendem o Convênio Exemplo no plano Ambulatorial?</p></div></li>
                       <li class="flow-event flow-event-service" data-flow-step data-role="service"><span class="flow-step-number">02</span><div class="flow-event-content"><span class="flow-event-role">ATENDIMENTO</span><p>Posso consultar a informação disponível. Qual especialidade ou procedimento e qual unidade você procura?</p></div></li>
                       <li class="flow-event flow-event-customer" data-flow-step data-role="customer"><span class="flow-step-number">03</span><div class="flow-event-content"><span class="flow-event-role">CLIENTE</span><p>Consulta de dermatologia na Unidade Centro.</p></div></li>
@@ -244,7 +244,7 @@
                   </summary>
                   <div class="flow-scenario-body">
                     <p class="flow-scenario-intro">A automação pode localizar especialidades cadastradas; não avalia sintomas nem substitui orientação de saúde.</p>
-                    <ol class="flow-steps">
+                    <ol class="flow-steps flow-timeline">
                       <li class="flow-event flow-event-customer" data-flow-step data-role="customer"><span class="flow-step-number">01</span><div class="flow-event-content"><span class="flow-event-role">CLIENTE</span><p>Quero marcar uma consulta para cuidar da pele, mas não sei qual especialidade escolher.</p></div></li>
                       <li class="flow-event flow-event-service" data-flow-step data-role="service"><span class="flow-step-number">02</span><div class="flow-event-content"><span class="flow-event-role">ATENDIMENTO</span><p>Posso mostrar as áreas disponíveis, mas não avaliar sintomas. Você prefere alguma unidade ou período?</p></div></li>
                       <li class="flow-event flow-event-customer" data-flow-step data-role="customer"><span class="flow-step-number">03</span><div class="flow-event-content"><span class="flow-event-role">CLIENTE</span><p>Unidade Centro, qualquer horário à tarde.</p></div></li>
@@ -282,7 +282,7 @@
                   </summary>
                   <div class="flow-scenario-body">
                     <p class="flow-scenario-intro">A compatibilidade exige dados corretos; se o catálogo não for conclusivo, o atendimento não arrisca uma confirmação.</p>
-                    <ol class="flow-steps">
+                    <ol class="flow-steps flow-timeline">
                       <li class="flow-event flow-event-customer" data-flow-step data-role="customer"><span class="flow-step-number">01</span><div class="flow-event-content"><span class="flow-event-role">CLIENTE</span><p>Preciso de uma pastilha de freio para um hatch 1.0, ano 2020.</p></div></li>
                       <li class="flow-event flow-event-service" data-flow-step data-role="service"><span class="flow-step-number">02</span><div class="flow-event-content"><span class="flow-event-role">ATENDIMENTO</span><p>Para localizar a aplicação correta, preciso saber a versão e se é eixo dianteiro ou traseiro. Se tiver o código da peça, ajuda na conferência.</p></div></li>
                       <li class="flow-event flow-event-customer" data-flow-step data-role="customer"><span class="flow-step-number">03</span><div class="flow-event-content"><span class="flow-event-role">CLIENTE</span><p>Versão 1.0 flex, eixo dianteiro. Ainda não tenho o código.</p></div></li>
@@ -308,7 +308,7 @@
                   </summary>
                   <div class="flow-scenario-body">
                     <p class="flow-scenario-intro">Disponibilidade e preço só podem ser informados com uma consulta atual à unidade escolhida.</p>
-                    <ol class="flow-steps">
+                    <ol class="flow-steps flow-timeline">
                       <li class="flow-event flow-event-customer" data-flow-step data-role="customer"><span class="flow-step-number">01</span><div class="flow-event-content"><span class="flow-event-role">CLIENTE</span><p>Quanto custa o filtro de óleo modelo FX-20 na loja Centro? Tem disponível hoje?</p></div></li>
                       <li class="flow-event flow-event-service" data-flow-step data-role="service"><span class="flow-step-number">02</span><div class="flow-event-content"><span class="flow-event-role">ATENDIMENTO</span><p>Vou verificar o cadastro do produto, o preço vigente e o estoque dessa unidade. A consulta ainda não reserva a peça.</p></div></li>
                       <li class="flow-event flow-event-customer" data-flow-step data-role="customer"><span class="flow-step-number">03</span><div class="flow-event-content"><span class="flow-event-role">CLIENTE</span><p>Pode conferir só nessa loja, por favor.</p></div></li>
@@ -334,7 +334,7 @@
                   </summary>
                   <div class="flow-scenario-body">
                     <p class="flow-scenario-intro">A pessoa recebe o status consultado e um caminho de atendimento quando a previsão falha.</p>
-                    <ol class="flow-steps">
+                    <ol class="flow-steps flow-timeline">
                       <li class="flow-event flow-event-customer" data-flow-step data-role="customer"><span class="flow-step-number">01</span><div class="flow-event-content"><span class="flow-event-role">CLIENTE</span><p>Meu pedido fictício 73421 ainda não chegou. Conseguem ver o que aconteceu?</p></div></li>
                       <li class="flow-event flow-event-service" data-flow-step data-role="service"><span class="flow-step-number">02</span><div class="flow-event-content"><span class="flow-event-role">ATENDIMENTO</span><p>Vou conferir o andamento e o prazo registrado. Se houver atraso, explico as opções disponíveis ou chamo a equipe.</p></div></li>
                       <li class="flow-event flow-event-customer" data-flow-step data-role="customer"><span class="flow-step-number">03</span><div class="flow-event-content"><span class="flow-event-role">CLIENTE</span><p>O prazo era hoje. Preciso saber quando posso receber.</p></div></li>
@@ -360,7 +360,7 @@
                   </summary>
                   <div class="flow-scenario-body">
                     <p class="flow-scenario-intro">O atendimento registra o relato e orienta o processo sem garantir aprovação antes da análise.</p>
-                    <ol class="flow-steps">
+                    <ol class="flow-steps flow-timeline">
                       <li class="flow-event flow-event-customer" data-flow-step data-role="customer"><span class="flow-step-number">01</span><div class="flow-event-content"><span class="flow-event-role">CLIENTE</span><p>Recebi uma peça diferente da que pedi. Como posso solicitar uma troca?</p></div></li>
                       <li class="flow-event flow-event-service" data-flow-step data-role="service"><span class="flow-step-number">02</span><div class="flow-event-content"><span class="flow-event-role">ATENDIMENTO</span><p>Vou registrar o problema e consultar as regras de troca. A análise depende do pedido e da política aplicável; ainda não consigo confirmar o resultado.</p></div></li>
                       <li class="flow-event flow-event-customer" data-flow-step data-role="customer"><span class="flow-step-number">03</span><div class="flow-event-content"><span class="flow-event-role">CLIENTE</span><p>O pedido fictício é 73421. A embalagem está fechada.</p></div></li>
@@ -398,7 +398,7 @@
                   </summary>
                   <div class="flow-scenario-body">
                     <p class="flow-scenario-intro">A lista é lida de volta para corrigir ambiguidades e definir substituições antes de qualquer compra.</p>
-                    <ol class="flow-steps">
+                    <ol class="flow-steps flow-timeline">
                       <li class="flow-event flow-event-customer" data-flow-step data-role="customer"><span class="flow-step-number">01</span><div class="flow-event-content"><span class="flow-event-role">CLIENTE</span><p>Quero fazer uma lista: dois litros de leite integral, um pacote de café de 500 gramas e seis bananas.</p></div></li>
                       <li class="flow-event flow-event-service" data-flow-step data-role="service"><span class="flow-step-number">02</span><div class="flow-event-content"><span class="flow-event-role">ATENDIMENTO</span><p>Anotei esses itens. Para evitar troca errada, prefere alguma marca ou tamanho específico para o leite e o café?</p></div></li>
                       <li class="flow-event flow-event-customer" data-flow-step data-role="customer"><span class="flow-step-number">03</span><div class="flow-event-content"><span class="flow-event-role">CLIENTE</span><p>Qualquer marca de leite integral. Café tradicional, pacote de 500 gramas.</p></div></li>
@@ -424,7 +424,7 @@
                   </summary>
                   <div class="flow-scenario-body">
                     <p class="flow-scenario-intro">A resposta explica unidade, validade e condição; preço consultado não é promessa de preço no caixa.</p>
-                    <ol class="flow-steps">
+                    <ol class="flow-steps flow-timeline">
                       <li class="flow-event flow-event-customer" data-flow-step data-role="customer"><span class="flow-step-number">01</span><div class="flow-event-content"><span class="flow-event-role">CLIENTE</span><p>Quanto está o café de 500 gramas na loja Centro? Vi uma oferta ontem.</p></div></li>
                       <li class="flow-event flow-event-service" data-flow-step data-role="service"><span class="flow-step-number">02</span><div class="flow-event-content"><span class="flow-event-role">ATENDIMENTO</span><p>Vou conferir a oferta vigente nessa loja. Você participa do programa de fidelidade? Algumas promoções têm essa condição.</p></div></li>
                       <li class="flow-event flow-event-customer" data-flow-step data-role="customer"><span class="flow-step-number">03</span><div class="flow-event-content"><span class="flow-event-role">CLIENTE</span><p>Sim, sou cadastrado no programa.</p></div></li>
@@ -450,7 +450,7 @@
                   </summary>
                   <div class="flow-scenario-body">
                     <p class="flow-scenario-intro">Item indisponível não vira substituição automática; a pessoa decide se aceita outra opção.</p>
-                    <ol class="flow-steps">
+                    <ol class="flow-steps flow-timeline">
                       <li class="flow-event flow-event-customer" data-flow-step data-role="customer"><span class="flow-step-number">01</span><div class="flow-event-content"><span class="flow-event-role">CLIENTE</span><p>Faltou um item no meu pedido fictício 45018 e apareceu uma substituição que eu não pedi.</p></div></li>
                       <li class="flow-event flow-event-service" data-flow-step data-role="service"><span class="flow-step-number">02</span><div class="flow-event-content"><span class="flow-event-role">ATENDIMENTO</span><p>Sinto muito. Vou conferir o que foi pedido e separado. Não vou aprovar outra substituição sem sua autorização.</p></div></li>
                       <li class="flow-event flow-event-customer" data-flow-step data-role="customer"><span class="flow-step-number">03</span><div class="flow-event-content"><span class="flow-event-role">CLIENTE</span><p>Eu queria o produto original. Não quero a alternativa que mandaram.</p></div></li>
@@ -476,7 +476,7 @@
                   </summary>
                   <div class="flow-scenario-body">
                     <p class="flow-scenario-intro">A janela só é reservada depois de mostrar as condições e confirmar os dados necessários.</p>
-                    <ol class="flow-steps">
+                    <ol class="flow-steps flow-timeline">
                       <li class="flow-event flow-event-customer" data-flow-step data-role="customer"><span class="flow-step-number">01</span><div class="flow-event-content"><span class="flow-event-role">CLIENTE</span><p>Quero agendar a entrega da minha lista para amanhã à tarde.</p></div></li>
                       <li class="flow-event flow-event-service" data-flow-step data-role="service"><span class="flow-step-number">02</span><div class="flow-event-content"><span class="flow-event-role">ATENDIMENTO</span><p>Vou verificar se o endereço cadastrado está na área de entrega e quais janelas estão abertas. A consulta não reserva um horário ainda.</p></div></li>
                       <li class="flow-event flow-event-customer" data-flow-step data-role="customer"><span class="flow-step-number">03</span><div class="flow-event-content"><span class="flow-event-role">CLIENTE</span><p>Pode usar o endereço que já está no meu cadastro.</p></div></li>
