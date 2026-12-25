@@ -135,6 +135,18 @@ class SiteContentTests(unittest.TestCase):
         self.assertTrue(self.homepage.is_file())
         self.assertLess(self.parser.sections.index("proposta"), self.parser.sections.index("perfil"))
 
+    def test_profile_highlight_uses_projects_instead_of_employer_names(self):
+        profile = " ".join(self.parser.section_text["perfil"]).casefold()
+        self.assertIn("projetos", profile)
+        for project in (
+            "migração para cloud híbrida",
+            "automação de gestão em cloud",
+            "pipelines devops/docker",
+        ):
+            self.assertIn(project, profile)
+        for employer in ("empresa", "empresa", "empresa"):
+            self.assertNotIn(employer, profile)
+
     def test_demo_discloses_that_it_is_illustrative(self):
         self.assertTrue(self.homepage.is_file())
         demo = " ".join(self.parser.section_text["demonstracao"]).casefold()

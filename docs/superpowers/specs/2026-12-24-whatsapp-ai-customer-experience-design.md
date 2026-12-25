@@ -9,7 +9,7 @@ Criar um site público, em português, para apresentar Otavio Luis Bastos Lemos 
 - Apresentar primeiro a proposta de evolução do atendimento, não o currículo.
 - Explicar como dúvidas, agendamentos, triagem e classificação de demandas, direcionamento para pessoas e relatórios podem compor uma jornada integrada.
 - Tornar explícitos os entregáveis: desenho da arquitetura técnica, fluxos e integrações, documentação para continuidade e um manual facilitado para equipes com pouco conhecimento técnico.
-- Apresentar o currículo como credencial, usando fatos do PDF fornecido: mais de 20 anos em cloud, IA/GenAI/RAG e experiência em empresa, empresa e outras organizações.
+- Apresentar o currículo como credencial, usando fatos do PDF fornecido: mais de 20 anos em cloud, IA/GenAI/RAG e projetos de migração para cloud híbrida, automação de gestão e pipelines DevOps/Docker.
 - Fornecer um caminho de contato profissional e funcionar em dispositivos móveis.
 
 ## Fora de escopo e limites
