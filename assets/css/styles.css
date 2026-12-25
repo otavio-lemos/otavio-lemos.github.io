@@ -1449,7 +1449,7 @@ h2 span {
 
 .profile-grid {
   display: grid;
-  grid-template-columns: minmax(0, 380px) auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   gap: 40px;
   align-items: center;
 }
@@ -1488,7 +1488,7 @@ h2 span {
 .profile-card p {
   margin: 0;
   color: var(--muted);
-  font-size: 0.74rem;
+  font-size: 0.78rem;
   line-height: 1.5;
 }
 
@@ -1725,7 +1725,6 @@ h2 span {
 
 
   .hero {
-    min-height: auto;
     grid-template-columns: 1fr;
     gap: 28px;
     padding-block: 36px 40px;
@@ -2254,13 +2253,13 @@ h2 span {
 }
 
 .jl-graph-header .card-kicker {
-  font-size: 8px;
+  font-size: 10px;
   letter-spacing: 0.1em;
 }
 
 .jl-graph-badge {
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 0.58rem;
+  font-size: 0.625rem;
   font-weight: 700;
   letter-spacing: 0.04em;
   line-height: 1.2;
