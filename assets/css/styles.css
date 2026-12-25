@@ -1910,52 +1910,6 @@ h2 span {
   animation-delay: 0.3s;
 }
 
-.jl-choices {
-  padding: 12px 18px;
-  background: var(--surface-raised);
-  border-top: 1px solid var(--line);
-  display: grid;
-  gap: 8px;
-}
-
-.jl-choices-label {
-  font-size: 0.76rem;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  color: var(--accent);
-}
-
-.jl-choices-buttons {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.jl-choice-btn {
-  appearance: none;
-  flex: 1 1 160px;
-  border: 1px solid rgba(198, 242, 119, 0.45);
-  background: rgba(198, 242, 119, 0.1);
-  color: var(--text);
-  font-size: 0.82rem;
-  font-weight: 600;
-  padding: 9px 12px;
-  border-radius: 12px;
-  cursor: pointer;
-  transition: background-color 0.2s ease, transform 0.2s ease;
-}
-
-.jl-choice-btn:hover {
-  background: rgba(198, 242, 119, 0.2);
-  transform: translateY(-1px);
-}
-
-.jl-choice-btn.is-chosen {
-  background: var(--accent);
-  color: var(--page);
-  border-color: var(--accent);
-}
-
 .jl-graph-panel {
   position: relative;
   padding: 16px 18px;

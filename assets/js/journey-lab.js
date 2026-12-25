@@ -1,14 +1,16 @@
 (function () {
   "use strict";
 
-  function mapStep(step, phase) {
-    const inBranch = phase === "branch";
-    if (step.isDecision) {
+  function mapStep(step) {
+    if (!step) {
+      return { node: "channel", edge: "channel-orchestrator", reverse: false, badge: "" };
+    }
+    if (step.nodeId && step.edge) {
       return {
-        node: "decision",
-        edge: "external-decision",
-        reverse: false,
-        badge: "aguardando escolha",
+        node: step.nodeId,
+        edge: step.edge,
+        reverse: Boolean(step.reverse),
+        badge: step.badge || "",
       };
     }
     if (step.role === "customer") {
@@ -16,40 +18,31 @@
         node: "channel",
         edge: "channel-orchestrator",
         reverse: false,
-        badge: "mensagem recebida",
+        badge: step.badge || "mensagem recebida",
       };
     }
-    if (step.role === "service" || step.role === "outcome") {
-      if (inBranch) {
-        if (step.branchOutcome === "handoff") {
-          return {
-            node: "human",
-            edge: "decision-human",
-            reverse: false,
-            badge: "transbordo",
-          };
-        }
-        return {
-          node: "response",
-          edge: "decision-response",
-          reverse: false,
-          badge: "resposta enviada",
-        };
-      }
+    if (step.role === "service") {
+      const node = step.nodeId || "response";
       return {
-        node: "orchestrator",
-        edge: "channel-orchestrator",
-        reverse: true,
-        badge: "resposta da IA",
+        node,
+        edge: node === "human" ? "decision-human" : node === "orchestrator" ? "channel-orchestrator" : "decision-response",
+        reverse: node === "orchestrator",
+        badge: step.badge || (node === "human" ? "transbordo humano" : "resposta enviada"),
       };
     }
-    // system
-    const node = step.nodeId === "external" ? "external" : "rules";
+    const node = step.nodeId || "rules";
     return {
       node,
-      edge: node === "external" ? "rules-external" : "orchestrator-rules",
+      edge:
+        node === "external"
+          ? "rules-external"
+          : node === "decision"
+          ? "external-decision"
+          : node === "human"
+          ? "decision-human"
+          : "orchestrator-rules",
       reverse: false,
-      badge: node === "external" ? "consultando" : "regra aplicada",
+      badge: step.badge || "",
     };
   }
 
@@ -59,80 +52,59 @@
     const cancel = opts.cancel || ((id) => globalThis.clearTimeout(id));
     const onStep = opts.onStep || function () {};
     const onTyping = opts.onTyping || function () {};
-    const onChoices = opts.onChoices || function () {};
-    const onChoiceMade = opts.onChoiceMade || function () {};
     const onLoop = opts.onLoop || function () {};
     const reducedMotion = Boolean(opts.reducedMotion);
 
+    const steps = scenario.steps || [];
     const state = {
-      queue: buildInitialQueue(),
       index: 0,
       paused: false,
-      awaitingChoice: false,
       loopCount: 0,
-      branchIndex: null,
-      phase: "pre",
     };
 
     let timer = null;
-    let autoChoiceTimer = null;
-
-    function buildInitialQueue() {
-      return [...(scenario.steps || []), { ...scenario.decision, isDecision: true }];
-    }
 
     function clearTimers() {
       if (timer !== null) {
         cancel(timer);
         timer = null;
       }
-      if (autoChoiceTimer !== null) {
-        cancel(autoChoiceTimer);
-        autoChoiceTimer = null;
-      }
     }
 
-    function stepDelay(step) {
-      return 700 + Math.min(step.text ? step.text.length : 0, 140) * 18;
-    }
-
-    function scheduleAutoChoice() {
-      if (autoChoiceTimer !== null) cancel(autoChoiceTimer);
-      autoChoiceTimer = schedule(() => {
-        autoChoiceTimer = null;
-        if (!state.paused && state.awaitingChoice) {
-          choose(state.loopCount % 2);
-        }
-      }, 4000);
+    function readDelay(step) {
+      if (step.role === "system") return 950;
+      return 900 + Math.min(step.text ? step.text.length : 0, 140) * 16;
     }
 
     function scheduleNext() {
-      if (state.paused || state.awaitingChoice) return;
-      if (state.index >= state.queue.length) {
+      if (state.paused) return;
+      if (state.index >= steps.length) {
         timer = schedule(() => {
           timer = null;
           if (state.paused) return;
           state.loopCount += 1;
-          state.queue = buildInitialQueue();
           state.index = 0;
-          state.branchIndex = null;
-          state.phase = "pre";
           onLoop(state.loopCount);
           runCurrent();
-        }, 2500);
+        }, 3000);
         return;
       }
 
-      const nextStep = state.queue[state.index];
-      const delay = stepDelay(nextStep);
+      const nextStep = steps[state.index];
+      const prevStep = state.index > 0 ? steps[state.index - 1] : null;
+      const delay = prevStep ? readDelay(prevStep) : 0;
 
       if (!reducedMotion && nextStep.role === "service") {
-        onTyping(true);
         timer = schedule(() => {
           timer = null;
-          onTyping(false);
-          if (!state.paused) runCurrent();
-        }, 900);
+          if (state.paused) return;
+          onTyping(true);
+          timer = schedule(() => {
+            timer = null;
+            onTyping(false);
+            if (!state.paused) runCurrent();
+          }, 850);
+        }, delay);
       } else {
         timer = schedule(() => {
           timer = null;
@@ -142,59 +114,22 @@
     }
 
     function runCurrent() {
-      if (state.paused || state.awaitingChoice) return;
-      if (state.index >= state.queue.length) {
+      if (state.paused) return;
+      if (state.index >= steps.length) {
         scheduleNext();
         return;
       }
-
-      const step = state.queue[state.index];
+      const step = steps[state.index];
       state.index += 1;
-
-      if (step.isDecision) {
-        state.awaitingChoice = true;
-        onStep(step, "pre");
-        onChoices(scenario.branches || []);
-        scheduleAutoChoice();
-        return;
-      }
-
-      onStep(step, state.phase);
+      onStep(step);
       scheduleNext();
     }
 
     function start() {
       clearTimers();
       state.paused = false;
-      state.awaitingChoice = false;
-      state.queue = buildInitialQueue();
       state.index = 0;
-      state.branchIndex = null;
-      state.phase = "pre";
       if (!reducedMotion) {
-        runCurrent();
-      }
-    }
-
-    function choose(branchIndex) {
-      if (!state.awaitingChoice) return;
-      const branches = scenario.branches || [];
-      const chosen = branches[branchIndex];
-      if (!chosen) return;
-      if (autoChoiceTimer !== null) {
-        cancel(autoChoiceTimer);
-        autoChoiceTimer = null;
-      }
-      state.awaitingChoice = false;
-      state.branchIndex = branchIndex;
-      state.phase = "branch";
-      const tagged = (chosen.steps || []).map((s) => ({
-        ...s,
-        branchOutcome: chosen.outcome,
-      }));
-      state.queue = state.queue.concat(tagged);
-      onChoiceMade(branchIndex);
-      if (!reducedMotion && !state.paused) {
         runCurrent();
       }
     }
@@ -208,16 +143,11 @@
     function resume() {
       if (!state.paused) return;
       state.paused = false;
-      if (state.awaitingChoice) {
-        scheduleAutoChoice();
-      } else {
-        scheduleNext();
-      }
+      scheduleNext();
     }
 
     function stop() {
       state.paused = true;
-      state.awaitingChoice = false;
       clearTimers();
       onTyping(false);
     }
@@ -225,17 +155,14 @@
     function getSnapshot() {
       return {
         index: state.index,
-        total: state.queue.length,
+        total: steps.length,
         paused: state.paused,
-        awaitingChoice: state.awaitingChoice,
         loopCount: state.loopCount,
-        branchIndex: state.branchIndex,
       };
     }
 
     return {
       start,
-      choose,
       pause,
       resume,
       stop,
@@ -250,23 +177,23 @@
   const NODE_DEFAULTS = {
     channel: {
       title: "WhatsApp / Canal",
-      body: "Recebe as mensagens do cliente e entrega as respostas do atendimento.",
+      body: "Webhook que recebe as mensagens do cliente e entrega as respostas do atendimento.",
     },
     orchestrator: {
       title: "Orquestrador IA",
-      body: "Classifica a intenção e decide o próximo passo com base nas regras aprovadas.",
+      body: "Classifica a intenção, coleta contexto e dispara as validações necessárias.",
     },
     rules: {
       title: "Regras / Validação",
-      body: "Aplica limites de segurança, cadastro e políticas antes de consultar sistemas.",
+      body: "Aplica políticas de segurança, cadastro e limites antes de consultar sistemas.",
     },
     external: {
       title: "Sistema Externo",
-      body: "Consulta agenda, catálogo, estoque ou rastreio conforme autorização.",
+      body: "Integração via API ou webhook (agenda, laboratório, catálogo, estoque ou rastreio).",
     },
     decision: {
       title: "Decisão",
-      body: "Avalia o retorno do sistema e direciona para o caminho adequado.",
+      body: "Avalia automaticamente o retorno da API/webhook e define o próximo passo.",
     },
     response: {
       title: "Resposta",
@@ -274,7 +201,7 @@
     },
     human: {
       title: "Transbordo humano",
-      body: "Encaminha o histórico para a equipe assumir quando necessário.",
+      body: "Abre protocolo e encaminha o contexto para a equipe assumir quando necessário.",
     },
   };
 
@@ -297,7 +224,6 @@
     const pausedEl = lab.querySelector("[data-jl-paused]");
     const scenarioChipEl = lab.querySelector("[data-chat-scenario]");
     const messagesEl = lab.querySelector("[data-chat-messages]");
-    const choicesEl = lab.querySelector("[data-chat-choices]");
     const graphPanel = lab.querySelector(".jl-graph-panel");
     const externalLabelEl = lab.querySelector("[data-external-label]");
     const packetEl = lab.querySelector("[data-jl-packet]");
@@ -486,64 +412,22 @@
       scrollMessages();
     }
 
-    function renderChoices(branches) {
-      choicesEl.innerHTML = "";
-      const label = document.createElement("span");
-      label.className = "jl-choices-label";
-      label.textContent = activeScenario.decision.label || "Escolha o caminho:";
-      choicesEl.appendChild(label);
-
-      const btnWrap = document.createElement("div");
-      btnWrap.className = "jl-choices-buttons";
-      branches.forEach((branch, idx) => {
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "jl-choice-btn";
-        btn.textContent = branch.label;
-        btn.addEventListener("click", () => {
-          if (reducedMotion) {
-            renderStaticScenario(idx);
-            return;
-          }
-          if (player) player.choose(idx);
-        });
-        btnWrap.appendChild(btn);
-      });
-      choicesEl.appendChild(btnWrap);
-      choicesEl.hidden = false;
-    }
-
-    function markChoiceAndHide(idx) {
-      const btns = choicesEl.querySelectorAll(".jl-choice-btn");
-      btns.forEach((b, i) => b.classList.toggle("is-chosen", i === idx));
-      setTimeout(() => {
-        choicesEl.hidden = true;
-        choicesEl.innerHTML = "";
-      }, 300);
-    }
-
-    function renderStaticScenario(branchIdx) {
+    function renderStaticScenario() {
       messagesEl.innerHTML = "";
       bubbleMeta.clear();
       nodeLogs = {};
       resetGraph();
-      const pre = activeScenario.steps || [];
-      pre.forEach((s) => {
-        const m = mapStep(s, "pre");
+      let lastMapped = null;
+      (activeScenario.steps || []).forEach((s) => {
+        const m = mapStep(s);
         nodeLogs[m.node] = s.backendLog || s.text;
         appendBubble(s, m);
-      });
-      const br = (activeScenario.branches || [])[branchIdx] || activeScenario.branches[0];
-      if (br) {
-        (br.steps || []).forEach((s) => {
-          const tagged = { ...s, branchOutcome: br.outcome };
-          const m = mapStep(tagged, "branch");
-          nodeLogs[m.node] = s.backendLog || s.text;
-          appendBubble(tagged, m);
-          applyGraph(m);
+        lastMapped = m;
+        nodes.forEach((n) => {
+          if (n.dataset.node === m.node) n.classList.add("is-visited");
         });
-      }
-      renderChoices(activeScenario.branches || []);
+      });
+      if (lastMapped) applyGraph(lastMapped);
     }
 
     function loadScenario(scenario) {
@@ -557,32 +441,26 @@
       externalLabelEl.textContent = scenario.externalSystem;
 
       messagesEl.innerHTML = "";
-      choicesEl.innerHTML = "";
-      choicesEl.hidden = true;
       bubbleMeta.clear();
       nodeLogs = {};
       resetGraph();
 
       if (reducedMotion) {
-        renderStaticScenario(0);
+        renderStaticScenario();
         return;
       }
 
       player = createPlayer(scenario, {
         reducedMotion,
         onTyping: setTyping,
-        onStep: (step, phase) => {
-          const mapped = mapStep(step, phase);
+        onStep: (step) => {
+          const mapped = mapStep(step);
           nodeLogs[mapped.node] = step.backendLog || step.text;
           applyGraph(mapped);
           appendBubble(step, mapped);
         },
-        onChoices: renderChoices,
-        onChoiceMade: markChoiceAndHide,
         onLoop: () => {
           messagesEl.innerHTML = "";
-          choicesEl.innerHTML = "";
-          choicesEl.hidden = true;
           bubbleMeta.clear();
           nodeLogs = {};
           resetGraph();

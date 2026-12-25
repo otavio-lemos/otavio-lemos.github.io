@@ -48,48 +48,50 @@ function createFakeScheduler() {
   };
 }
 
-test("journeys data has 3 sectors and 12 scenarios with 2 branches each", () => {
+test("journeys data has 3 sectors and 12 automated webhook/API scenarios without interactive branches", () => {
   const { JOURNEYS } = loadJourneyLab();
   assert.equal(JOURNEYS.sectors.length, 3);
   assert.equal(JOURNEYS.scenarios.length, 12);
   for (const sc of JOURNEYS.scenarios) {
-    assert.equal(sc.branches.length, 2, sc.id);
+    assert.equal("branches" in sc, false, sc.id);
+    assert.equal("decision" in sc, false, sc.id);
     assert.equal(sc.steps[0].role, "customer", sc.id);
-    assert.ok(sc.decision && sc.decision.nodeId === "decision", sc.id);
+    assert.equal(sc.steps[sc.steps.length - 1].role, "service", sc.id);
+    const nodeIds = new Set(sc.steps.map((s) => s.nodeId));
+    assert.ok(nodeIds.has("rules"), sc.id);
+    assert.ok(nodeIds.has("external"), sc.id);
+    assert.ok(nodeIds.has("decision"), sc.id);
+    for (const st of sc.steps) {
+      assert.ok(st.badge.length <= 20, `${sc.id}: badge too long: ${st.badge}`);
+    }
   }
 });
 
-test("player auto-chooses alternating branches across loops", () => {
+test("player runs full automated flow sequentially and loops after 3000ms without user choices", () => {
   const { JOURNEYS, JourneyEngine } = loadJourneyLab();
-  const scenario = JOURNEYS.scenarios[0];
+  const scenario = JOURNEYS.scenarios[1]; // clinic-exam-status (async webhook flow)
   const scheduler = createFakeScheduler();
-  const chosen = [];
+  const emitted = [];
   let loops = 0;
 
   const player = JourneyEngine.createPlayer(scenario, {
     schedule: scheduler.schedule,
     cancel: scheduler.cancel,
-    onChoiceMade: (idx) => chosen.push(idx),
+    onStep: (step) => emitted.push(step),
     onLoop: () => {
       loops += 1;
     },
   });
 
   player.start();
-  // Advance until decision auto-choice fires (loop 0 -> branch 0)
   let guard = 0;
-  while (chosen.length < 1 && guard++ < 50) {
-    scheduler.runNext();
-  }
-  assert.equal(chosen[0], 0);
-
-  // Advance until loop 1 fires and auto-choice picks branch 1
-  guard = 0;
-  while (chosen.length < 2 && guard++ < 80) {
-    scheduler.runNext();
+  while (loops < 1 && guard++ < 80) {
+    const next = scheduler.runNext();
+    assert.ok(next, "expected a scheduled timer before loop");
   }
   assert.equal(loops, 1);
-  assert.equal(chosen[1], 1);
+  assert.ok(emitted.length >= scenario.steps.length);
+  assert.ok(emitted.some((s) => s.badge === "webhook: liberado"));
 });
 
 test("pause cancels pending timer and resume schedules a new one", () => {
@@ -110,16 +112,26 @@ test("pause cancels pending timer and resume schedules a new one", () => {
   assert.equal(scheduler.timers.some((t) => !t.cancelled), true);
 });
 
-test("mapStep routes handoff-branch service to human and customer to channel", () => {
+test("mapStep maps automated pipeline nodes cleanly", () => {
   const { JourneyEngine } = loadJourneyLab();
-  const handoffMapped = JourneyEngine.mapStep(
-    { role: "service", branchOutcome: "handoff" },
-    "branch"
+  assert.equal(
+    JourneyEngine.mapStep({ role: "system", nodeId: "rules", edge: "orchestrator-rules", badge: "validando regras" }).node,
+    "rules"
   );
-  assert.equal(handoffMapped.node, "human");
-  assert.equal(handoffMapped.edge, "decision-human");
-
-  const customerMapped = JourneyEngine.mapStep({ role: "customer" }, "branch");
-  assert.equal(customerMapped.node, "channel");
-  assert.equal(customerMapped.edge, "channel-orchestrator");
+  assert.equal(
+    JourneyEngine.mapStep({ role: "system", nodeId: "external", edge: "rules-external", badge: "consultando API" }).node,
+    "external"
+  );
+  assert.equal(
+    JourneyEngine.mapStep({ role: "system", nodeId: "decision", edge: "external-decision", badge: "em processamento" }).node,
+    "decision"
+  );
+  assert.equal(
+    JourneyEngine.mapStep({ role: "service", nodeId: "human", edge: "decision-human", badge: "transbordo humano" }).node,
+    "human"
+  );
+  assert.equal(
+    JourneyEngine.mapStep({ role: "customer", nodeId: "channel", edge: "channel-orchestrator", badge: "mensagem recebida" }).node,
+    "channel"
+  );
 });
