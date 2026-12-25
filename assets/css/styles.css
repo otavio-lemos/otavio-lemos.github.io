@@ -1498,7 +1498,7 @@ h2 span {
 
 .profile-intro {
   display: grid;
-  gap: 14px;
+  gap: 24px;
   align-content: center;
   min-width: 0;
 }
@@ -1507,7 +1507,9 @@ h2 span {
   max-width: 440px;
   margin: 0;
   font-size: clamp(28px, 3vw, 40px);
-  line-height: 1.12;
+  letter-spacing: -0.02em;
+  word-spacing: 0.04em;
+  line-height: 1.24;
 }
 
 .profile-lead {
@@ -1521,8 +1523,8 @@ h2 span {
 .profile-links {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
-  margin-top: 6px;
+  gap: 14px;
+  margin-top: 8px;
 }
 
 .profile-link-btn {
