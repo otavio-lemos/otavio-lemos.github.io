@@ -9,9 +9,9 @@
     >
     <meta name="theme-color" content="#10191a">
     <title>Atendimento que evolui | Otavio Lemos</title>
-    <link rel="stylesheet" href="assets/css/styles.css?v=20261225-6">
-    <script src="assets/js/journeys-data.js?v=20261225-6" defer></script>
-    <script src="assets/js/journey-lab.js?v=20261225-6" defer></script>
+    <link rel="stylesheet" href="assets/css/styles.css?v=20261225-7">
+    <script src="assets/js/journeys-data.js?v=20261225-7" defer></script>
+    <script src="assets/js/journey-lab.js?v=20261225-7" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
@@ -692,25 +692,25 @@
             <div class="architecture-node">
               <span class="architecture-index">01</span>
               <span class="architecture-symbol" aria-hidden="true">◉</span>
-              <strong>Canal</strong><small>WhatsApp</small>
+              <strong>Canal</strong><small>WhatsApp Cloud API</small>
             </div>
             <span class="architecture-arrow" aria-hidden="true">→</span>
             <div class="architecture-node architecture-node-ai">
               <span class="architecture-index">02</span>
               <span class="architecture-symbol" aria-hidden="true">✳</span>
-              <strong>Orquestração + IA</strong><small>Regras, contexto e limites</small>
+              <strong>Orquestração + IA</strong><small>Guardrails, PII e contexto</small>
             </div>
             <span class="architecture-arrow" aria-hidden="true">→</span>
             <div class="architecture-node">
               <span class="architecture-index">03</span>
               <span class="architecture-symbol" aria-hidden="true">▤</span>
-              <strong>Sistemas</strong><small>Agenda + conhecimento</small>
+              <strong>Integrações</strong><small>APIs, banco e cache</small>
             </div>
             <span class="architecture-arrow" aria-hidden="true">→</span>
             <div class="architecture-node architecture-node-human">
               <span class="architecture-index">04</span>
               <span class="architecture-symbol" aria-hidden="true">◎</span>
-              <strong>Pessoas + visão</strong><small>Recepção + indicadores</small>
+              <strong>Operação + Visão</strong><small>Equipe humana e traces</small>
             </div>
           </div>
           <div class="architecture-guardrails">
@@ -729,33 +729,32 @@
               <h2 id="deliverables-title">Entrega rápida.<br><span>Continuidade de verdade.</span></h2>
             </div>
             <p class="section-intro">
-              Começar com um escopo enxuto, validar com quem atende e deixar conhecimento para a equipe.
-              O ritmo e os resultados são combinados depois de entender o cenário.
+              Começar pequeno, validar com quem atende e deixar o conhecimento com a equipe. Prazos e metas são combinados depois de entender o cenário.
             </p>
           </div>
           <div class="delivery-grid">
             <article class="delivery-card">
               <span class="delivery-index">01</span>
               <h3>Entender e priorizar</h3>
-              <p>Mapear contatos, dúvidas frequentes, gargalos e critérios de encaminhamento com a equipe.</p>
+              <p>Mapear demandas frequentes, gargalos e regras de encaminhamento junto com a operação.</p>
               <span class="delivery-output">PRIMEIRO ESCOPO ACORDADO</span>
             </article>
             <article class="delivery-card">
               <span class="delivery-index">02</span>
               <h3>Desenhar e validar</h3>
-              <p>Detalhar jornada, regras, arquitetura e integrações necessárias; testar os fluxos com as pessoas envolvidas.</p>
+              <p>Definir jornada, guardrails, arquitetura e integrações; validar cada fluxo com o time.</p>
               <span class="delivery-output">ARQUITETURA + FLUXOS</span>
             </article>
             <article class="delivery-card">
               <span class="delivery-index">03</span>
               <h3>Documentar para continuar</h3>
-              <p>Entregar documentação técnica e um manual facilitado para operação e próximos passos, mesmo para equipes pouco técnicas.</p>
+              <p>Entregar documentação técnica e guia prático de operação para o time assumir com autonomia.</p>
               <span class="delivery-output">MANUAL DE CONTINUIDADE</span>
             </article>
             <article class="delivery-card">
               <span class="delivery-index">04</span>
               <h3>Medir e evoluir</h3>
-              <p>Definir indicadores úteis, revisar pontos de espera e ajustar a experiência com base em evidências.</p>
+              <p>Acompanhar métricas de resolução, tempo de resposta e gargalos para evoluir com dados.</p>
               <span class="delivery-output">PLANO DE EVOLUÇÃO</span>
             </article>
           </div>
@@ -767,20 +766,49 @@
       </section>
 
       <section class="section-shell section-space profile-section" id="perfil" aria-labelledby="profile-title">
-        <div class="profile-intro">
-          <p class="eyebrow">05 / QUEM CONDUZ</p>
-          <h2 id="profile-title">Experiência para conectar <span>tecnologia e negócio.</span></h2>
-          <p>
-            Sou Otavio Lemos, arquiteto de soluções de IA e cloud.
-          </p>
-          <ul class="profile-summary">
-            <li>Mais de 20 anos arquitetando infraestrutura, plataformas escaláveis e soluções corporativas que aceleram a transformação digital, otimizando custos (FinOps) e com foco em ROI mensurável.</li>
-            <li>MBA em IA para Negócios, com atuação prática na arquitetura e integração de soluções com IA generativa e agêntica em ambientes híbridos e multi-cloud.</li>
-            <li>Liderança técnica consolidada, traduzindo roadmaps complexos em estratégias de negócio para executivos e tomadores de decisão.</li>
-          </ul>
-          <div class="profile-links">
-            <a class="text-link" href="https://www.linkedin.com/in/otavio-lemos/" target="_blank" rel="noopener noreferrer">LinkedIn <span aria-hidden="true">↗</span></a>
-            <a class="text-link" href="https://github.com/otavio-lemos" target="_blank" rel="noopener noreferrer">GitHub <span aria-hidden="true">↗</span></a>
+        <div class="profile-grid">
+          <div class="profile-cards" aria-label="Pilares de experiência">
+            <article class="profile-card">
+              <div class="profile-card-head">
+                <span class="profile-card-index">01</span>
+                <span class="profile-card-tag">CLOUD &amp; FINOPS</span>
+              </div>
+              <p>Mais de 20 anos arquitetando infraestrutura, plataformas escaláveis e soluções corporativas que aceleram a transformação digital, otimizando custos (FinOps) e com foco em ROI mensurável.</p>
+            </article>
+            <article class="profile-card">
+              <div class="profile-card-head">
+                <span class="profile-card-index">02</span>
+                <span class="profile-card-tag">IA GENERATIVA &amp; AGÊNTICA</span>
+              </div>
+              <p>MBA em IA para Negócios, com atuação prática na arquitetura e integração de soluções com IA generativa e agêntica em ambientes híbridos e multi-cloud.</p>
+            </article>
+            <article class="profile-card">
+              <div class="profile-card-head">
+                <span class="profile-card-index">03</span>
+                <span class="profile-card-tag">LIDERANÇA &amp; NEGÓCIO</span>
+              </div>
+              <p>Liderança técnica consolidada, traduzindo roadmaps complexos em estratégias de negócio para executivos e tomadores de decisão.</p>
+            </article>
+          </div>
+
+          <figure class="profile-portrait">
+            <div class="profile-photo-frame">
+              <img src="assets/img/otavio-lemos.jpg" alt="Foto de Otavio Lemos" width="400" height="400" loading="lazy">
+            </div>
+            <figcaption>
+              <strong>Otavio Lemos</strong>
+              <span>Arquiteto de Soluções · IA &amp; Cloud</span>
+            </figcaption>
+          </figure>
+
+          <div class="profile-intro">
+            <p class="eyebrow">05 / QUEM CONDUZ</p>
+            <h2 id="profile-title">Experiência para conectar <span>tecnologia e negócio.</span></h2>
+            <p class="profile-lead">Sou Otavio Lemos, arquiteto de soluções de IA e cloud.</p>
+            <div class="profile-links">
+              <a class="profile-link-btn" href="https://www.linkedin.com/in/otavio-lemos/" target="_blank" rel="noopener noreferrer">LinkedIn <span aria-hidden="true">↗</span></a>
+              <a class="profile-link-btn" href="https://github.com/otavio-lemos" target="_blank" rel="noopener noreferrer">GitHub <span aria-hidden="true">↗</span></a>
+            </div>
           </div>
         </div>
       </section>
