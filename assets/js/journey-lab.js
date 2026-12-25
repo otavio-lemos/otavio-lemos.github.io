@@ -360,7 +360,7 @@
       if (step.role === "outcome") {
         const badge = document.createElement("span");
         badge.className = `jl-outcome-badge jl-outcome-${step.outcome || "resolved"}`;
-        badge.textContent = step.outcome === "handoff" ? "TRANSPORTE HUMANO" : "RESOLVIDO";
+        badge.textContent = step.outcome === "handoff" ? "TRANSBORDO HUMANO" : "RESOLVIDO";
         div.appendChild(badge);
       }
 

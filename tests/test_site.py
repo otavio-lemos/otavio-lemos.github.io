@@ -142,7 +142,7 @@ class SiteContentTests(unittest.TestCase):
 
     def test_profile_uses_requested_name_and_resume_summary(self):
         profile = " ".join(self.parser.section_text["perfil"]).casefold()
-        self.assertIn("sou otavo lemos", profile)
+        self.assertIn("sou otavio lemos", profile)
         self.assertIn(
             "mais de 20 anos arquitetando infraestrutura, plataformas escaláveis e soluções corporativas",
             profile,

@@ -676,7 +676,7 @@ window.JOURNEYS = {
       "subtitle": "Produto e unidade definidos, cotação com validade.",
       "intro": "Disponibilidade e preço só podem ser informados com uma consulta atual à unidade escolhida.",
       "brand": "Autopeças Rota",
-      "externalSystem": "Sistema Integrado",
+      "externalSystem": "Estoque e Preços",
       "steps": [
         {
           "role": "customer",
@@ -924,7 +924,7 @@ window.JOURNEYS = {
       "subtitle": "Protocolo, política aplicável e retorno da equipe.",
       "intro": "O atendimento registra o relato e orienta o processo sem garantir aprovação antes da análise.",
       "brand": "Autopeças Rota",
-      "externalSystem": "Sistema Integrado",
+      "externalSystem": "Política de Troca",
       "steps": [
         {
           "role": "customer",
@@ -1048,7 +1048,7 @@ window.JOURNEYS = {
       "subtitle": "Itens e quantidades revisados antes de salvar.",
       "intro": "A lista é lida de volta para corrigir ambiguidades e definir substituições antes de qualquer compra.",
       "brand": "Mercado Vila",
-      "externalSystem": "Sistema Integrado",
+      "externalSystem": "Estoque / Separação",
       "steps": [
         {
           "role": "customer",
@@ -1172,7 +1172,7 @@ window.JOURNEYS = {
       "subtitle": "Loja, período e regras da promoção.",
       "intro": "A resposta explica unidade, validade e condição; preço consultado não é promessa de preço no caixa.",
       "brand": "Mercado Vila",
-      "externalSystem": "Sistema Integrado",
+      "externalSystem": "Tabela de Preços",
       "steps": [
         {
           "role": "customer",
@@ -1296,7 +1296,7 @@ window.JOURNEYS = {
       "subtitle": "Consentimento, alternativa e registro do caso.",
       "intro": "Item indisponível não vira substituição automática; a pessoa decide se aceita outra opção.",
       "brand": "Mercado Vila",
-      "externalSystem": "Sistema Integrado",
+      "externalSystem": "Estoque / Separação",
       "steps": [
         {
           "role": "customer",
@@ -1420,7 +1420,7 @@ window.JOURNEYS = {
       "subtitle": "Área, janela, taxa e endereço confirmados antes da reserva.",
       "intro": "A janela só é reservada depois de mostrar as condições e confirmar os dados necessários.",
       "brand": "Mercado Vila",
-      "externalSystem": "Sistema Integrado",
+      "externalSystem": "Rastreio de Entrega",
       "steps": [
         {
           "role": "customer",
